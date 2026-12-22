@@ -33,7 +33,11 @@ Made in Blender 5.3 from a Python script (`blender/make_voxel_models.py`). Three
 - `models/VoxelBarrel.glb` — barrel with a yellow and red hazard band and a dark lid.
 - `models/VoxelBuffy.glb` — the Buffy bot: grey shell, dark face screen, cyan eyes and smile, pink antenna, dark legs.
 - `models/voxel_models.blend` — the Blender file with all three, a preview camera and ground.
-- `models/voxel_models_preview.png` — the preview render.
+- `models/voxel_models_preview.png` — the preview render of the props.
+- `models/VoxelSoldierBlue.glb`, `models/VoxelSoldierRed.glb` — voxel soldiers with helmet, visor, chest plate, backpack, shoulder pads, boots and a rifle. Built by `blender/make_soldier_and_rifle.py`.
+- `models/VoxelRifle.glb` — the voxel rifle used as the first-person viewmodel.
+- `models/soldier_rifle.blend`, `models/soldier_rifle_preview.png` — Blender file and preview for those three.
+- In the game (`index.html`) the same designs are rebuilt from boxes, so the bots and your own gun match these models without loading any extra files.
 
 To rebuild: `blender.exe -b --factory-startup -noaudio --python blender/make_voxel_models.py -- <output_dir>`
 
