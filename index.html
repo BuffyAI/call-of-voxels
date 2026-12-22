@@ -75,20 +75,38 @@
 
     // ---------------------------------------------------------------- setup
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x1a1f27);
-    scene.fog = new THREE.Fog(0x1a1f27, 30, 78);
+    {
+      const skyC = document.createElement('canvas'); skyC.width = 2; skyC.height = 256;
+      const sg = skyC.getContext('2d'); const gr = sg.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#0e1626'); gr.addColorStop(0.42, '#273a58'); gr.addColorStop(0.58, '#586a84');
+      gr.addColorStop(0.64, '#d09466'); gr.addColorStop(0.7, '#3a4658'); gr.addColorStop(1, '#1a2029');
+      sg.fillStyle = gr; sg.fillRect(0, 0, 2, 256);
+      const skyTex = new THREE.CanvasTexture(skyC);
+      skyTex.mapping = THREE.EquirectangularReflectionMapping; skyTex.colorSpace = THREE.SRGBColorSpace;
+      scene.background = skyTex;
+    }
+    scene.fog = new THREE.Fog(0x46546a, 26, 88);
     const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 140);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     document.body.appendChild(renderer.domElement);
     addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
-    scene.add(new THREE.HemisphereLight(0xcfd8e6, 0x3b3a36, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff1d6, 1.5); sun.position.set(12, 26, 8); scene.add(sun);
-    const lamp1 = new THREE.PointLight(0xffe2b0, 60, 30); lamp1.position.set(0, 6, 0); scene.add(lamp1);
-    const lamp2 = new THREE.PointLight(0xbfe0ff, 40, 26); lamp2.position.set(-9, 6, 5); scene.add(lamp2);
-    const lamp3 = new THREE.PointLight(0xffd0b0, 40, 26); lamp3.position.set(9, 6, -5); scene.add(lamp3);
+    scene.add(new THREE.HemisphereLight(0xb8c8e0, 0x4a4438, 1.0));
+    const sun = new THREE.DirectionalLight(0xffd9a8, 2.4); sun.position.set(14, 34, 10); scene.add(sun);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -26; sun.shadow.camera.right = 26; sun.shadow.camera.top = 22; sun.shadow.camera.bottom = -22;
+    sun.shadow.camera.near = 1; sun.shadow.camera.far = 80; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.02;
+    const lamp1 = new THREE.PointLight(0xffe2b0, 55, 32, 1.6); lamp1.position.set(0, 3.7, 0); scene.add(lamp1);
+    const lamp2 = new THREE.PointLight(0xbfe0ff, 38, 28, 1.6); lamp2.position.set(-9, 3.7, 5); scene.add(lamp2);
+    const lamp3 = new THREE.PointLight(0xffd0b0, 38, 28, 1.6); lamp3.position.set(9, 3.7, -5); scene.add(lamp3);
+    const lamp4 = new THREE.PointLight(0xffe8c0, 32, 26, 1.6); lamp4.position.set(5, 3.7, 7); scene.add(lamp4);
 
     // ---------------------------------------------------------------- voxel map
     const GW = 32, GD = 24, OX = 16, OZ = 12; // cells: x -16..15, z -12..11
@@ -101,7 +119,13 @@
     function blockCell(cx, cz) { if (cx >= 0 && cz >= 0 && cx < GW && cz < GD) blocked[cx + cz * GW] = 1; }
 
     // floor tiles (checker)
-    for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) put(cx, cz, -1, ((cx + cz) & 1) ? 0x565a61 : 0x4c5057);
+    for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
+      let fc = ((cx + cz) & 1) ? 0x565a61 : 0x4c5057;
+      if ((cx * 7 + cz * 13) % 11 === 0) fc = 0x5e6269;
+      if (cz >= GD - 3 && cz < GD - 1) fc = ((cx + cz) & 1) ? 0x3b5780 : 0x35506f;   // blue spawn band
+      if (cz >= 1 && cz < 3) fc = ((cx + cz) & 1) ? 0x7a3a34 : 0x6e342f;               // red spawn band
+      put(cx, cz, -1, fc);
+    }
     // perimeter walls, 4 high, corrugated stripes
     for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
       if (cx === 0 || cz === 0 || cx === GW - 1 || cz === GD - 1) {
@@ -147,7 +171,26 @@
       col.setHex(v.c); voxMesh.setColorAt(i, col);
     });
     voxMesh.instanceMatrix.needsUpdate = true; voxMesh.instanceColor.needsUpdate = true;
+    voxMesh.castShadow = true; voxMesh.receiveShadow = true;
     scene.add(voxMesh);
+
+    // roof beams + hanging lamp fixtures (not solid: they sit above head height and only add shape and shadow)
+    const beamMat = new THREE.MeshLambertMaterial({ color: 0x3a4049 });
+    const addBox = (w, h, d, mat, x, y, z, shadow) => {
+      const m = new THREE.Mesh(boxGeo, mat); m.scale.set(w, h, d); m.position.set(x, y, z);
+      m.castShadow = !!shadow; m.receiveShadow = false; scene.add(m); return m;
+    };
+    addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, -12, true); addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, 12, true);
+    addBox(0.34, 0.34, 24.4, beamMat, -16, 4.2, 0, true); addBox(0.34, 0.34, 24.4, beamMat, 16, 4.2, 0, true);
+    for (const bx of [-13, -8, -3, 2, 7, 12]) addBox(0.28, 0.28, 24, beamMat, bx, 4.24, 0, true);
+    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
+    const cordMat = new THREE.MeshLambertMaterial({ color: 0x24272c });
+    const fixtures = [[0, 0], [-9, 5], [9, -5], [5, 7], [-9, -6], [0, 6]];
+    for (const [lx, lz] of fixtures) {
+      addBox(0.07, 0.55, 0.07, cordMat, lx, 3.95, lz, false);
+      addBox(1.5, 0.14, 0.5, lampMat, lx, 3.62, lz, false);
+      addBox(1.7, 0.1, 0.68, beamMat, lx, 3.72, lz, false);
+    }
 
     // ---------------------------------------------------------------- geometry helpers
     function rayDist(ox, oy, oz, dx, dy, dz, maxD) {
@@ -193,6 +236,7 @@
     }
     function makeBot(team, i, name) {
       const mesh = makeSoldier(team === TEAM_BLUE ? BLUE : RED); scene.add(mesh);
+      mesh.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
       const sp = spawnPoint(team, i);
       const s = { team, name, isPlayer: false, mesh, x: sp.x, z: sp.z, yaw: team === TEAM_BLUE ? Math.PI : 0, hp: 100, alive: true, respawn: 0,
         fireT: Math.random() * 0.8, strafe: Math.random() < 0.5 ? 1 : -1, strafeT: 1 + Math.random() * 2, stuckT: 0, side: 0, walkT: 0 };
