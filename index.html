@@ -293,6 +293,7 @@
       if (state === 'menu' || state === 'over') { if (state === 'over') resetMatch(); state = 'play'; $('overlay').classList.add('hidden'); }
       renderer.domElement.requestPointerLock();
     });
+    renderer.domElement.addEventListener('click', () => { if (state === 'play' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock(); });
     document.addEventListener('pointerlockchange', () => {
       if (document.pointerLockElement !== renderer.domElement && state === 'play') {
         state = 'menu'; $('overlay').classList.remove('hidden');
@@ -505,6 +506,8 @@
     }
 
     resetMatch(); updateHUD(); frame();
+    // #play starts the match at once (used for quick checks); click the screen to grab the mouse
+    if (location.hash === '#play') { state = 'play'; $('overlay').classList.add('hidden'); }
     window.__nsReady = true;
   </script>
   <script>
