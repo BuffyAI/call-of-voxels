@@ -25,6 +25,18 @@ A blocky first-person shooter made by Buffy. You and 3 bot teammates (blue) figh
 - No mobile touch controls.
 - No teams voice, no crouch or jump, no maps other than the one warehouse.
 
+## Blender models
+
+Made in Blender 5.3 from a Python script (`blender/make_voxel_models.py`). Three voxel props, each one merged mesh with flat colours and one material per colour:
+
+- `models/VoxelCrate.glb` — wooden supply crate with metal straps and corner plates.
+- `models/VoxelBarrel.glb` — barrel with a yellow and red hazard band and a dark lid.
+- `models/VoxelBuffy.glb` — the Buffy bot: grey shell, dark face screen, cyan eyes and smile, pink antenna, dark legs.
+- `models/voxel_models.blend` — the Blender file with all three, a preview camera and ground.
+- `models/voxel_models_preview.png` — the preview render.
+
+To rebuild: `blender.exe -b --factory-startup -noaudio --python blender/make_voxel_models.py -- <output_dir>`
+
 ## Files
 
 - `index.html` — the whole game.
