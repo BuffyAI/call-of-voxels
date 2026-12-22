@@ -189,7 +189,7 @@
     const TEAM_BLUE = 1, TEAM_RED = 2;
     const soldiers = [];
     function spawnPoint(team, i) {
-      return team === TEAM_BLUE ? { x: -4.5 + i * 3, z: 9.6 } : { x: -5.5 + i * 2.6, z: -10.2 };
+      return team === TEAM_BLUE ? { x: [-6, -3.2, 3.2, 6][i % 4], z: 9.6 } : { x: [-6, -2, 2, 6][i % 4], z: -10.2 };
     }
     function makeBot(team, i, name) {
       const mesh = makeSoldier(team === TEAM_BLUE ? BLUE : RED); scene.add(mesh);
@@ -216,7 +216,7 @@
       mk(0.12, 0.2, 0.16, 0x3a3f47, 0, -0.16, 0.12);
       mk(0.2, 0.08, 0.1, 0x5aa9ff, 0, 0.1, -0.42);
     }
-    camera.add(vm); vm.position.set(0.3, -0.26, -0.5); scene.add(camera);
+    camera.add(vm); vm.position.set(0.36, -0.3, -0.8); vm.scale.setScalar(0.72); scene.add(camera);
     let vmRecoil = 0;
 
     // ---------------------------------------------------------------- tracers
@@ -479,7 +479,7 @@
       // viewmodel recoil + bob
       vmRecoil = Math.max(0, vmRecoil - dt * 9);
       const bob = 0;
-      vm.position.set(0.3, -0.26 - vmRecoil * 0.02, -0.5 + vmRecoil * 0.09);
+      vm.position.set(0.36, -0.3 - vmRecoil * 0.02, -0.8 + vmRecoil * 0.1);
       vm.rotation.x = vmRecoil * 0.12;
       // camera
       camera.position.set(player.x, 1.6, player.z);
