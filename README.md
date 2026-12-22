@@ -15,11 +15,17 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
 
 ## What is in it
 
-- A voxel warehouse: checker floor tiles, corrugated walls with blue and red team stripes, 9 pillars, 15 crate stacks, 3 concrete barriers. One instanced mesh draws about 1,500 cubes.
-- Fully blocky soldiers with helmet, visor, arms, legs that swing when they walk, and a gun.
+- Three maps, chosen in the main menu:
+  - **Warehouse**: checker floor tiles, corrugated walls with blue and red team stripes, 9 pillars, 15 crate stacks, 3 concrete barriers, roof beams.
+  - **Rooftop**: low parapet walls, a dusk skyline of 26 towers with lit windows, 10 pillars, 12 crate stacks, 4 barriers, no roof.
+  - **Foundry**: dark steel floor with a glowing slag channel, 9 pillars with orange bands, 15 rust crate stacks, 3 barriers.
+  One instanced mesh draws the map cubes.
+- Fully blocky soldiers with helmet, visor, helmet lamp, headset, breathing mask, chest pouches, ammo belt, radio antenna, knee pads, boot soles, arms, legs that swing when they walk, and a gun.
+- The viewmodel rifle has a rear sight with a cyan dot, charging handle, ejection port, front grip, sling ring and barrel band.
 - Bot AI: each bot picks the nearest enemy, checks line of sight, pushes forward when it cannot see you, strafes and backs off up close, and turns away when stuck.
 - Bullet impacts make sparks on walls and crates. Crates take a few hits and then break apart into wood chips, and they come back for the next match.
-- Main menu with PLAY and HOW TO PLAY, plus a victory / defeat screen with the final score.
+- Main menu with PLAY, HOW TO PLAY and a map picker (Warehouse / Rooftop / Foundry), plus a victory / defeat screen with the final score.
+- Link to a map directly: `?map=rooftop` or `?map=foundry`.
 - Bullet tracers, hit marker (white body, yellow headshot), kill feed, health bar, ammo counter, red damage flash, respawn after 3 seconds.
 - Synthesised gun and hit sounds (no audio files).
 - One HTML file, Three.js from a CDN, no build step. Keyboard and mouse only.
@@ -27,7 +33,7 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
 ## Not done yet
 
 - No mobile touch controls.
-- No teams voice, no crouch or jump, no maps other than the one warehouse.
+- No teams voice, no crouch or jump.
 
 ## Blender models
 

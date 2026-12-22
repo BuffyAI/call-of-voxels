@@ -54,6 +54,12 @@
     .go.ghost:hover { border-color: #8ec3ff; }
     #how { margin-top: 16px; max-width: 640px; }
     #how.hidden { display: none; }
+    #maps { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 4px 0 12px; }
+    #maps .maplbl { width: 100%; font-size: 11px; letter-spacing: .18em; opacity: .55; margin-bottom: 2px; }
+    .mapbtn { padding: 8px 18px; border-radius: 999px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.07); color: #eef3ff; font-weight: 700; cursor: pointer; font-size: 14px; letter-spacing: .06em; font-family: inherit; }
+    .mapbtn small { display: block; font-weight: 400; font-size: 10.5px; opacity: .6; letter-spacing: 0; margin-top: 1px; }
+    .mapbtn.sel { background: linear-gradient(180deg, #ffe27a, #ecb93e); color: #231606; border-color: #ffe27a; }
+    .mapbtn.sel small { opacity: .75; }
     #result { font-size: 20px; font-weight: 700; color: #ffe27a; margin: 8px 0 2px; min-height: 1.2em; }
     #err { color: #ff9388; font-size: 14px; margin-top: 10px; max-width: 700px; }
   </style>
@@ -76,6 +82,12 @@
     <h1>CALL OF <span>VOXELS</span></h1>
     <div id="result"></div>
     <p>You and 3 bot teammates (blue) against 4 bots (red). Everything is made of cubes.</p>
+    <div id="maps">
+      <div class="maplbl">CHOOSE A MAP</div>
+      <button type="button" class="mapbtn sel" data-map="warehouse">Warehouse<small>Corrugated depot</small></button>
+      <button type="button" class="mapbtn" data-map="rooftop">Rooftop<small>Skyline at dusk</small></button>
+      <button type="button" class="mapbtn" data-map="foundry">Foundry<small>Molten steel floor</small></button>
+    </div>
     <div class="menu-btns">
       <div class="go" id="gobtn">PLAY</div>
       <div class="go ghost" id="howbtn">HOW TO PLAY</div>
@@ -135,87 +147,192 @@
     function put(cx, cz, y, col) { vox.push({ x: cx - OX + 0.5, y: y + 0.5, z: cz - OZ + 0.5, c: col }); }
     function blockCell(cx, cz) { if (cx >= 0 && cz >= 0 && cx < GW && cz < GD) blocked[cx + cz * GW] = 1; }
 
-    // floor tiles (checker)
-    for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
-      let fc = ((cx + cz) & 1) ? 0x565a61 : 0x4c5057;
-      if ((cx * 7 + cz * 13) % 11 === 0) fc = 0x5e6269;
-      if (cz >= GD - 3 && cz < GD - 1) fc = ((cx + cz) & 1) ? 0x3b5780 : 0x35506f;   // blue spawn band
-      if (cz >= 1 && cz < 3) fc = ((cx + cz) & 1) ? 0x7a3a34 : 0x6e342f;               // red spawn band
-      put(cx, cz, -1, fc);
-    }
-    // perimeter walls, 4 high, corrugated stripes
-    for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
-      if (cx === 0 || cz === 0 || cx === GW - 1 || cz === GD - 1) {
-        blockCell(cx, cz);
-        const stripe = ((cx + cz) % 3 === 0);
-        let c = stripe ? 0x7d848d : 0x8e959e;
-        if (cz === GD - 1 && cx > 10 && cx < 21) c = stripe ? 0x2f6fc4 : 0x3a7bd5; // blue spawn wall stripe
-        if (cz === 0 && cx > 10 && cx < 21) c = stripe ? 0xb43a2c : 0xd54a3a;       // red spawn wall stripe
-        for (let y = 0; y < 4; y++) put(cx, cz, y, c);
-      }
-    }
-    // pillars
-    for (const px of [8, 16, 23]) for (const pz of [6, 12, 17]) {
-      const cx = Math.round(px), cz = Math.round(pz);
-      blockCell(cx, cz);
-      for (let y = 0; y < 4; y++) put(cx, cz, y, y === 1 ? 0xb9a44a : 0x6c7076);
-    }
-    // crate stacks: {x,z} is min corner in world coords
-    const crates = [
-      { x: -13, z: -9, w: 2, d: 2, h: 2 }, { x: 9, z: -9, w: 2, d: 2, h: 1 }, { x: -2, z: -2, w: 2, d: 1, h: 1 },
-      { x: 4, z: 2, w: 1, d: 2, h: 1 }, { x: -11, z: 3, w: 2, d: 2, h: 2 }, { x: 10, z: 4, w: 2, d: 2, h: 1 },
-      { x: -3, z: 5, w: 2, d: 1, h: 1 }, { x: 5, z: -6, w: 2, d: 2, h: 2 }, { x: -15, z: -2, w: 1, d: 2, h: 1 },
-      { x: 14, z: -2, w: 1, d: 2, h: 2 }, { x: -8, z: -6, w: 1, d: 1, h: 1 }, { x: 1, z: 8, w: 2, d: 1, h: 1 },
-      { x: -6, z: -1, w: 1, d: 1, h: 1 }, { x: 12, z: 8, w: 1, d: 1, h: 1 }, { x: -14, z: 6, w: 1, d: 1, h: 1 },
-    ];
+    // ---------------------------------------------------------------- maps
+    const dummy = new THREE.Object3D(); const col = new THREE.Color();
+    let crates = [];
     const crateAt = new Map(); // "cx,cz" -> crate record
-    for (const c of crates) {
-      const rec = { cells: [], insts: [], instPos: [], hp: 2 + c.h * 2, maxHp: 2 + c.h * 2, dead: false };
-      for (let dx = 0; dx < c.w; dx++) for (let dz = 0; dz < c.d; dz++) {
-        const cx = c.x + dx, cz = c.z + dz;
-        blockCell(cx, cz);
-        rec.cells.push([cx, cz]); crateAt.set(cx + ',' + cz, rec);
-        for (let y = 0; y < c.h; y++) {
-          rec.insts.push(vox.length);
-          put(cx, cz, y, ((dx + dz + y) & 1) ? 0xb07a3c : 0x986830);
-          const vv = vox[vox.length - 1]; rec.instPos.push([vv.x, vv.y, vv.z]);
+    let voxMesh = null;
+    const mapGroup = new THREE.Group(); scene.add(mapGroup);
+    let currentMap = 'warehouse';
+    const MAPS = {
+      warehouse: {
+        name: 'Warehouse', sub: 'Corrugated depot',
+        floorA: 0x565a61, floorB: 0x4c5057, floorC: 0x5e6269, spawnBlueA: 0x3b5780, spawnBlueB: 0x35506f, spawnRedA: 0x7a3a34, spawnRedB: 0x6e342f,
+        wallA: 0x7d848d, wallB: 0x8e959e, wallBlueA: 0x2f6fc4, wallBlueB: 0x3a7bd5, wallRedA: 0xb43a2c, wallRedB: 0xd54a3a, wallH: 4,
+        pillars: [[8, 6], [16, 6], [23, 6], [8, 12], [16, 12], [23, 12], [8, 17], [16, 17], [23, 17]], pillarA: 0x6c7076, pillarB: 0xb9a44a,
+        crateA: 0xb07a3c, crateB: 0x986830,
+        crates: [
+          { x: -13, z: -9, w: 2, d: 2, h: 2 }, { x: 9, z: -9, w: 2, d: 2, h: 1 }, { x: -2, z: -2, w: 2, d: 1, h: 1 },
+          { x: 4, z: 2, w: 1, d: 2, h: 1 }, { x: -11, z: 3, w: 2, d: 2, h: 2 }, { x: 10, z: 4, w: 2, d: 2, h: 1 },
+          { x: -3, z: 5, w: 2, d: 1, h: 1 }, { x: 5, z: -6, w: 2, d: 2, h: 2 }, { x: -15, z: -2, w: 1, d: 2, h: 1 },
+          { x: 14, z: -2, w: 1, d: 2, h: 2 }, { x: -8, z: -6, w: 1, d: 1, h: 1 }, { x: 1, z: 8, w: 2, d: 1, h: 1 },
+          { x: -6, z: -1, w: 1, d: 1, h: 1 }, { x: 12, z: 8, w: 1, d: 1, h: 1 }, { x: -14, z: 6, w: 1, d: 1, h: 1 },
+        ],
+        barriers: [[14, 18, 17, 18], [13, 5, 16, 5], [6, 3, 6, 5]], barrierCol: 0x9aa1aa,
+        beams: true, lamps: [[0, 0], [-9, 5], [9, -5], [5, 7], [-9, -6], [0, 6]],
+        sky: [[0, '#0e1626'], [0.42, '#273a58'], [0.58, '#586a84'], [0.64, '#d09466'], [0.7, '#3a4658'], [1, '#1a2029']], fog: 0x46546a,
+      },
+      rooftop: {
+        name: 'Rooftop', sub: 'Skyline at dusk',
+        floorA: 0x414754, floorB: 0x3a404c, floorC: 0x4d5462, spawnBlueA: 0x2d4c7c, spawnBlueB: 0x27426b, spawnRedA: 0x7e3330, spawnRedB: 0x6a2a27,
+        wallA: 0x4b5160, wallB: 0x596070, wallBlueA: 0x2f6fc4, wallBlueB: 0x3a7bd5, wallRedA: 0xb43a2c, wallRedB: 0xd54a3a, wallH: 2,
+        pillars: [[5, 5], [16, 5], [26, 5], [10, 9], [21, 9], [5, 14], [16, 14], [26, 14], [10, 18], [21, 18]],
+        pillarA: 0x606878, pillarB: 0xffb347,
+        crateA: 0x3f8f6a, crateB: 0x2f7355,
+        crates: [
+          { x: -13, z: -8, w: 2, d: 2, h: 2 }, { x: -11, z: 5, w: 1, d: 2, h: 1 }, { x: -4, z: -3, w: 2, d: 1, h: 1 },
+          { x: 3, z: 3, w: 1, d: 2, h: 2 }, { x: 6, z: -7, w: 2, d: 2, h: 1 }, { x: 11, z: 0, w: 1, d: 1, h: 2 },
+          { x: -2, z: 6, w: 2, d: 1, h: 1 }, { x: 13, z: 8, w: 2, d: 1, h: 1 }, { x: -15, z: 0, w: 1, d: 1, h: 1 },
+          { x: -7, z: 9, w: 1, d: 1, h: 1 }, { x: 1, z: -6, w: 1, d: 1, h: 1 }, { x: 8, z: 6, w: 2, d: 1, h: 1 },
+        ],
+        barriers: [[12, 15, 15, 15], [11, 9, 14, 9], [19, 20, 19, 22], [22, 16, 25, 16]], barrierCol: 0xc0c6cf,
+        beams: false, lamps: [[-6, -6], [8, -4], [-8, 4], [8, 6], [0, 0]],
+        sky: [[0, '#070b1c'], [0.34, '#14224c'], [0.54, '#3a4486'], [0.62, '#c0607a'], [0.68, '#4a3052'], [1, '#0a0e18']], fog: 0x323a5c,
+        skyline: true,
+      },
+      foundry: {
+        name: 'Foundry', sub: 'Molten steel floor',
+        floorA: 0x3a3d44, floorB: 0x33363d, floorC: 0x454952, spawnBlueA: 0x2c4a74, spawnBlueB: 0x264064, spawnRedA: 0x7c2f24, spawnRedB: 0x68261d,
+        wallA: 0x393b41, wallB: 0x4a4d55, wallBlueA: 0x2f6fc4, wallBlueB: 0x3a7bd5, wallRedA: 0xb43a2c, wallRedB: 0xd54a3a, wallH: 4,
+        pillars: [[7, 5], [16, 5], [25, 5], [7, 12], [16, 12], [25, 12], [7, 18], [16, 18], [25, 18]], pillarA: 0x55585f, pillarB: 0xff8a2a,
+        crateA: 0xa3572a, crateB: 0x84441f,
+        crates: [
+          { x: -12, z: -8, w: 2, d: 2, h: 2 }, { x: 9, z: -7, w: 2, d: 2, h: 2 }, { x: -3, z: -1, w: 2, d: 1, h: 1 },
+          { x: 3, z: 3, w: 1, d: 2, h: 1 }, { x: -10, z: 4, w: 2, d: 2, h: 1 }, { x: 11, z: 4, w: 2, d: 1, h: 2 },
+          { x: -4, z: 6, w: 2, d: 1, h: 1 }, { x: 4, z: -6, w: 2, d: 2, h: 1 }, { x: -15, z: -1, w: 1, d: 2, h: 1 },
+          { x: 14, z: -3, w: 1, d: 2, h: 1 }, { x: -8, z: 1, w: 1, d: 1, h: 1 }, { x: 0, z: 9, w: 2, d: 1, h: 1 },
+          { x: 8, z: 9, w: 1, d: 1, h: 2 }, { x: -13, z: 8, w: 1, d: 1, h: 1 }, { x: 13, z: 9, w: 1, d: 1, h: 1 },
+        ],
+        barriers: [[13, 17, 17, 17], [13, 6, 17, 6], [8, 13, 10, 13]], barrierCol: 0xd9a13a,
+        beams: true, lamps: [[0, 0], [-9, 6], [9, -6], [6, 8], [-8, -7], [0, 7]],
+        sky: [[0, '#150a07'], [0.38, '#3a180f'], [0.56, '#7c3517'], [0.64, '#ff9a3c'], [0.72, '#3a2018'], [1, '#120a08']], fog: 0x4a2a1e,
+        glow: true,
+      },
+    };
+
+    function setSky(stops) {
+      const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+      const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
+      for (const [p, cc] of stops) gr.addColorStop(p, cc);
+      g.fillStyle = gr; g.fillRect(0, 0, 2, 256);
+      const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.colorSpace = THREE.SRGBColorSpace;
+      scene.background = tex;
+    }
+
+    function buildMap(key) {
+      const def = MAPS[key] || MAPS.warehouse; currentMap = (key in MAPS) ? key : 'warehouse';
+      blocked.fill(0); vox.length = 0; crateAt.clear(); crates = [];
+      if (voxMesh) { scene.remove(voxMesh); voxMesh.dispose(); voxMesh = null; }
+      while (mapGroup.children.length) { const o = mapGroup.children[mapGroup.children.length - 1]; mapGroup.remove(o); if (o.geometry && o.geometry !== boxGeo) o.geometry.dispose(); }
+      setSky(def.sky); scene.fog.color.setHex(def.fog);
+      // floor
+      for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
+        let fc = ((cx + cz) & 1) ? def.floorA : def.floorB;
+        if ((cx * 7 + cz * 13) % 11 === 0) fc = def.floorC;
+        if (def.glow && (cx + cz * 2) % 17 === 0) fc = 0xd06a20;
+        if (cz >= GD - 3 && cz < GD - 1) fc = ((cx + cz) & 1) ? def.spawnBlueA : def.spawnBlueB;
+        if (cz >= 1 && cz < 3) fc = ((cx + cz) & 1) ? def.spawnRedA : def.spawnRedB;
+        put(cx, cz, -1, fc);
+      }
+      // perimeter walls
+      for (let cx = 0; cx < GW; cx++) for (let cz = 0; cz < GD; cz++) {
+        if (cx === 0 || cz === 0 || cx === GW - 1 || cz === GD - 1) {
+          blockCell(cx, cz);
+          const stripe = ((cx + cz) % 3 === 0);
+          let c = stripe ? def.wallA : def.wallB;
+          if (cz === GD - 1 && cx > 10 && cx < 21) c = stripe ? def.wallBlueA : def.wallBlueB;
+          if (cz === 0 && cx > 10 && cx < 21) c = stripe ? def.wallRedA : def.wallRedB;
+          for (let y = 0; y < def.wallH; y++) put(cx, cz, y, c);
         }
       }
-      c.rec = rec;
+      // pillars
+      for (const [px, pz] of def.pillars) {
+        blockCell(px, pz);
+        for (let y = 0; y < 4; y++) put(px, pz, y, y === 1 ? def.pillarB : def.pillarA);
+      }
+      // crates (breakable)
+      for (const c of def.crates) {
+        const rec = { cells: [], insts: [], instPos: [], hp: 2 + c.h * 2, maxHp: 2 + c.h * 2, dead: false };
+        for (let dx = 0; dx < c.w; dx++) for (let dz = 0; dz < c.d; dz++) {
+          const cx = c.x + dx, cz = c.z + dz;
+          blockCell(cx, cz);
+          rec.cells.push([cx, cz]); crateAt.set(cx + ',' + cz, rec);
+          for (let y = 0; y < c.h; y++) {
+            rec.insts.push(vox.length);
+            put(cx, cz, y, ((dx + dz + y) & 1) ? def.crateA : def.crateB);
+            const vv = vox[vox.length - 1]; rec.instPos.push([vv.x, vv.y, vv.z]);
+          }
+        }
+        c.rec = rec; crates.push(c);
+      }
+      // low barriers
+      for (const [x0, z0, x1, z1] of def.barriers) {
+        const ddx = Math.sign(x1 - x0), ddz = Math.sign(z1 - z0);
+        let cx = x0, cz = z0; blockCell(cx, cz); put(cx, cz, 0, def.barrierCol);
+        while (cx !== x1 || cz !== z1) { cx += ddx; cz += ddz; blockCell(cx, cz); put(cx, cz, 0, def.barrierCol); }
+      }
+      // instanced voxel mesh
+      voxMesh = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), vox.length);
+      vox.forEach((v, i) => {
+        dummy.position.set(v.x, v.y, v.z); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar(1); dummy.updateMatrix(); voxMesh.setMatrixAt(i, dummy.matrix);
+        col.setHex(v.c); voxMesh.setColorAt(i, col);
+      });
+      voxMesh.instanceMatrix.needsUpdate = true; if (voxMesh.instanceColor) voxMesh.instanceColor.needsUpdate = true;
+      voxMesh.castShadow = true; voxMesh.receiveShadow = true;
+      scene.add(voxMesh);
+      // roof beams, lamp fixtures and map decor live in mapGroup so they can be swapped
+      const beamMat = new THREE.MeshLambertMaterial({ color: 0x3a4049 });
+      const addBox = (w, h, d, mat, x, y, z, shadow) => { const m = new THREE.Mesh(boxGeo, mat); m.scale.set(w, h, d); m.position.set(x, y, z); m.castShadow = !!shadow; mapGroup.add(m); return m; };
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
+      const cordMat = new THREE.MeshLambertMaterial({ color: 0x24272c });
+      if (def.beams) {
+        addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, -12, true); addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, 12, true);
+        addBox(0.34, 0.34, 24.4, beamMat, -16, 4.2, 0, true); addBox(0.34, 0.34, 24.4, beamMat, 16, 4.2, 0, true);
+        for (const bx of [-13, -8, -3, 2, 7, 12]) addBox(0.28, 0.28, 24, beamMat, bx, 4.24, 0, true);
+      }
+      for (const [lx, lz] of def.lamps) {
+        addBox(0.07, 0.55, 0.07, cordMat, lx, 3.95, lz, false);
+        addBox(1.5, 0.14, 0.5, lampMat, lx, 3.62, lz, false);
+        addBox(1.7, 0.1, 0.68, beamMat, lx, 3.72, lz, false);
+      }
+      if (def.glow) {
+        // glowing slag channel across the foundry floor (leaves the centre open)
+        const glowMat = new THREE.MeshBasicMaterial({ color: 0xff7a22 });
+        for (let ix = -14; ix <= 14; ix++) if (ix < -2 || ix > 2) addBox(1.9, 0.06, 0.5, glowMat, ix, -0.46, 0, false);
+        const glowMat2 = new THREE.MeshBasicMaterial({ color: 0xffb04a });
+        for (let ix = -14; ix <= 14; ix += 2) if (ix < -3 || ix > 3) addBox(0.7, 0.07, 0.16, glowMat2, ix, -0.45, 0, false);
+      }
+      if (def.skyline) {
+        // city towers around the rooftop, with warm lit windows facing the roof
+        const pal = [0x111a33, 0x16203d, 0x1b2848, 0x0e1528, 0x20305a, 0x182444];
+        const win = [0xffd27a, 0xffe6a8, 0x8fd4ff, 0xffb86b];
+        let seed = 7;
+        const rr = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+        for (let i = 0; i < 26; i++) {
+          const side = i % 4, t = rr();
+          let x, z;
+          if (side === 0) { x = -21 + t * 42; z = -16 - rr() * 6; }
+          else if (side === 1) { x = -21 + t * 42; z = 16 + rr() * 6; }
+          else if (side === 2) { x = -21 - rr() * 6; z = -16 + t * 32; }
+          else { x = 21 + rr() * 6; z = -16 + t * 32; }
+          const w = 3.2 + rr() * 3.4, d = 3.2 + rr() * 3.4, h = 4 + rr() * 15;
+          const m = new THREE.Mesh(boxGeo, new THREE.MeshLambertMaterial({ color: pal[i % pal.length] }));
+          m.scale.set(w, h, d); m.position.set(x, h / 2 - 3.5, z); mapGroup.add(m);
+          if (h > 12) { const an = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: 0xff5a4a })); an.scale.set(0.16, 1.4, 0.16); an.position.set(x, h - 3.5 + 0.7, z); mapGroup.add(an); }
+          const cols = Math.max(2, Math.floor(w * 0.9)), rows = Math.max(3, Math.floor(h * 0.7));
+          const faceX = Math.abs(x) > 20 ? -Math.sign(x) : 0, faceZ = Math.abs(z) > 15 ? -Math.sign(z) : 0;
+          for (let r = 0; r < rows; r++) for (let cc = 0; cc < cols; cc++) {
+            if (rr() < 0.45 || faceX === 0 && faceZ === 0) continue;
+            const wm = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial({ color: win[Math.floor(rr() * win.length)] }));
+            const wy = -3.0 + (r + 0.6) * (h / rows);
+            if (faceZ !== 0) { wm.scale.set(0.55, 0.5, 0.08); wm.position.set(x - w / 2 + (cc + 0.5) * w / cols, wy, z + faceZ * (d / 2 + 0.02)); }
+            else { wm.scale.set(0.08, 0.5, 0.55); wm.position.set(x + faceX * (w / 2 + 0.02), wy, z - d / 2 + (cc + 0.5) * d / cols); }
+            mapGroup.add(wm);
+          }
+        }
+      }
     }
-    // low concrete barriers
-    for (let cx = 14; cx <= 17; cx++) { blockCell(cx, 18); put(cx, 18, 0, 0x9aa1aa); }
-    for (let cx = 13; cx <= 16; cx++) { blockCell(cx, 5); put(cx, 5, 0, 0x9aa1aa); }
-    for (let cz = 3; cz <= 5; cz++) { blockCell(6, cz); put(6, cz, 0, 0x9aa1aa); }
-
-    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    const voxMesh = new THREE.InstancedMesh(boxGeo, new THREE.MeshLambertMaterial(), vox.length);
-    const dummy = new THREE.Object3D(); const col = new THREE.Color();
-    vox.forEach((v, i) => {
-      dummy.position.set(v.x, v.y, v.z); dummy.updateMatrix(); voxMesh.setMatrixAt(i, dummy.matrix);
-      col.setHex(v.c); voxMesh.setColorAt(i, col);
-    });
-    voxMesh.instanceMatrix.needsUpdate = true; voxMesh.instanceColor.needsUpdate = true;
-    voxMesh.castShadow = true; voxMesh.receiveShadow = true;
-    scene.add(voxMesh);
-
-    // roof beams + hanging lamp fixtures (not solid: they sit above head height and only add shape and shadow)
-    const beamMat = new THREE.MeshLambertMaterial({ color: 0x3a4049 });
-    const addBox = (w, h, d, mat, x, y, z, shadow) => {
-      const m = new THREE.Mesh(boxGeo, mat); m.scale.set(w, h, d); m.position.set(x, y, z);
-      m.castShadow = !!shadow; m.receiveShadow = false; scene.add(m); return m;
-    };
-    addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, -12, true); addBox(32.4, 0.34, 0.34, beamMat, 0, 4.2, 12, true);
-    addBox(0.34, 0.34, 24.4, beamMat, -16, 4.2, 0, true); addBox(0.34, 0.34, 24.4, beamMat, 16, 4.2, 0, true);
-    for (const bx of [-13, -8, -3, 2, 7, 12]) addBox(0.28, 0.28, 24, beamMat, bx, 4.24, 0, true);
-    const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff2c8 });
-    const cordMat = new THREE.MeshLambertMaterial({ color: 0x24272c });
-    const fixtures = [[0, 0], [-9, 5], [9, -5], [5, 7], [-9, -6], [0, 6]];
-    for (const [lx, lz] of fixtures) {
-      addBox(0.07, 0.55, 0.07, cordMat, lx, 3.95, lz, false);
-      addBox(1.5, 0.14, 0.5, lampMat, lx, 3.62, lz, false);
-      addBox(1.7, 0.1, 0.68, beamMat, lx, 3.72, lz, false);
-    }
+    buildMap('warehouse');
 
     // ---------------------------------------------------------------- geometry helpers
     function rayCast(ox, oy, oz, dx, dy, dz, maxD) {
@@ -250,6 +367,8 @@
         mk(0.24, 0.2, 0.28, mPants, 0, -0.1, 0, lg);
         mk(0.25, 0.16, 0.34, mBoot, 0, -0.76, 0.03, lg);
         mk(0.245, 0.06, 0.05, mDarkTeam, 0, -0.42, 0.12, lg);   // team knee stripe
+        mk(0.25, 0.13, 0.07, mGlove, 0, -0.33, 0.14, lg);       // knee pad
+        mk(0.26, 0.05, 0.36, mat(0x101318), 0, -0.83, 0.03, lg); // boot sole
       }
       // belt + buckle
       mk(0.6, 0.12, 0.38, mPack, 0, 0.84, 0);
@@ -276,6 +395,16 @@
       mk(0.46, 0.17, 0.44, mDarkTeam, 0, 1.86, 0);
       mk(0.49, 0.06, 0.48, mDarkTeam, 0, 1.78, 0.01);
       mk(0.3, 0.06, 0.3, mShirt, 0, 1.965, 0);
+      // extra gear: helmet lamp, headset, collar, chest pouches, ammo belt, radio antenna
+      mk(0.09, 0.07, 0.06, mat(0xffe07a), 0.12, 1.9, 0.22);
+      mk(0.05, 0.16, 0.2, mPack, -0.245, 1.68, 0);
+      mk(0.06, 0.07, 0.08, mDarkTeam, -0.25, 1.62, 0.12);
+      mk(0.24, 0.09, 0.05, mPack, 0, 1.5, 0.17);
+      mk(0.11, 0.13, 0.06, mPack, -0.13, 1.09, 0.235); mk(0.11, 0.13, 0.06, mPack, 0.13, 1.09, 0.235);
+      mk(0.5, 0.05, 0.4, mat(0x1d2026), 0, 0.785, 0);
+      mk(0.03, 0.56, 0.03, mMetal, -0.19, 1.6, -0.35);
+      mk(0.47, 0.045, 0.45, mDarkTeam, 0, 1.755, 0);
+      mk(0.1, 0.1, 0.05, mat(0xffd23f), 0, 1.3, 0.225);
       // rifle in the right hand, with cyan cell and metal barrel
       mk(0.1, 0.14, 0.72, mGun, 0.33, 1.2, 0.38);
       mk(0.05, 0.05, 0.26, mMetal, 0.33, 1.23, 0.86);
@@ -332,6 +461,15 @@
       // blue energy cells on both sides (they stick out a little)
       mk(0.21, 0.06, 0.26, 0x3a7bd5, 0, 0.0, -0.24);
       mk(0.13, 0.05, 0.05, 0x7db8ff, 0, 0.09, -0.5);
+      // extra details: rear sight notch, charging handle, ejection port, front grip, sling ring, barrel band
+      mk(0.1, 0.05, 0.06, 0x1c1f23, 0, 0.17, 0.12);
+      mk(0.05, 0.04, 0.05, 0x38d6ff, 0, 0.195, 0.12, true);
+      mk(0.03, 0.05, 0.14, 0x8a919b, 0.085, 0.05, -0.2);
+      mk(0.02, 0.08, 0.18, 0x15181c, 0.088, 0.02, -0.12);
+      mk(0.09, 0.16, 0.1, 0x22262b, 0, -0.17, -0.62);
+      mk(0.03, 0.03, 0.03, 0xd9a13a, 0, 0.1, 0.44, true);
+      mk(0.18, 0.05, 0.09, 0x2a2e34, 0, -0.09, -0.86);
+      mk(0.11, 0.05, 0.4, 0x454b54, 0, 0.095, -0.68);
     }
     camera.add(vm); vm.position.set(0.33, -0.32, -0.62); vm.scale.setScalar(0.62); scene.add(camera);
     let vmRecoil = 0;
@@ -455,6 +593,18 @@
     $('overlay').addEventListener('click', (e) => {
       initAudio();
       if (e.target && e.target.id === 'howbtn') { $('how').classList.toggle('hidden'); return; }
+      {
+        const mb = e.target && e.target.closest ? e.target.closest('.mapbtn') : null;
+        if (mb) {
+          const key = mb.dataset.map; if (!MAPS[key]) return;
+          buildMap(key); resetMatch();
+          document.querySelectorAll('.mapbtn').forEach(b => b.classList.toggle('sel', b === mb));
+          $('result').textContent = ''; $('gobtn').textContent = 'PLAY';
+          $('overlay').querySelector('h1').innerHTML = 'CALL OF <span>VOXELS</span>';
+          if (state === 'over') state = 'menu';
+          return;
+        }
+      }
       if (e.target && e.target.closest && e.target.closest('#how')) return;
       if (state === 'menu' || state === 'over') {
         const h = $('overlay').querySelector('h1');
@@ -711,6 +861,13 @@
 
     resetMatch(); updateHUD(); frame();
     // #play starts the match at once (used for quick checks); click the screen to grab the mouse
+    try {
+      const qm = new URLSearchParams(location.search).get('map');
+      if (qm && MAPS[qm] && qm !== currentMap) {
+        buildMap(qm); resetMatch();
+        document.querySelectorAll('.mapbtn').forEach(b => b.classList.toggle('sel', b.dataset.map === qm));
+      }
+    } catch (e) {}
     if (location.hash === '#play') { state = 'play'; $('overlay').classList.add('hidden'); }
     window.__nsReady = true;
   </script>
