@@ -595,11 +595,11 @@
         }
         if (!target) continue;
         // line of sight (re-checked every 0.12 s to save work)
+        const tx = target.x, tz = target.z;
         s.losT = (s.losT || 0) - dt;
         if (s.losT <= 0) {
           s.losT = 0.12;
-          const tx = target.x, ty = 1.2, tz = target.z;
-          let ddx = tx - s.x, ddy = ty - 1.35, ddz = tz - s.z;
+          let ddx = tx - s.x, ddy = 1.2 - 1.35, ddz = tz - s.z;
           const dl = Math.hypot(ddx, ddy, ddz) || 1; ddx /= dl; ddy /= dl; ddz /= dl;
           const wall = rayDist(s.x, 1.35, s.z, ddx, ddy, ddz, td + 0.5);
           s.los = wall >= td - 0.3;
