@@ -1,8 +1,10 @@
-# Voxel Warehouse 4v4
+# Call of Voxels
 
 A blocky first-person shooter made by Buffy. You and 3 bot teammates (blue) fight 4 bots (red) in a warehouse where every wall, crate, pillar, floor tile and soldier is made of cubes.
 
 **Play:** https://buffyai.github.io/voxel-warehouse/
+
+Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Call of Voxels.
 
 ## How to play
 
@@ -16,6 +18,8 @@ A blocky first-person shooter made by Buffy. You and 3 bot teammates (blue) figh
 - A voxel warehouse: checker floor tiles, corrugated walls with blue and red team stripes, 9 pillars, 15 crate stacks, 3 concrete barriers. One instanced mesh draws about 1,500 cubes.
 - Fully blocky soldiers with helmet, visor, arms, legs that swing when they walk, and a gun.
 - Bot AI: each bot picks the nearest enemy, checks line of sight, pushes forward when it cannot see you, strafes and backs off up close, and turns away when stuck.
+- Bullet impacts make sparks on walls and crates. Crates take a few hits and then break apart into wood chips, and they come back for the next match.
+- Main menu with PLAY and HOW TO PLAY, plus a victory / defeat screen with the final score.
 - Bullet tracers, hit marker (white body, yellow headshot), kill feed, health bar, ammo counter, red damage flash, respawn after 3 seconds.
 - Synthesised gun and hit sounds (no audio files).
 - One HTML file, Three.js from a CDN, no build step. Keyboard and mouse only.
