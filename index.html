@@ -148,6 +148,7 @@
     function blockCell(cx, cz) { if (cx >= 0 && cz >= 0 && cx < GW && cz < GD) blocked[cx + cz * GW] = 1; }
 
     // ---------------------------------------------------------------- maps
+    const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const dummy = new THREE.Object3D(); const col = new THREE.Color();
     let crates = [];
     const crateAt = new Map(); // "cx,cz" -> crate record
