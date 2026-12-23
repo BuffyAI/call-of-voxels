@@ -28,6 +28,7 @@
     #ammo .n { font-size: 40px; font-weight: 900; line-height: 1; }
     #ammo .n small { font-size: 18px; color: #b9c2cf; font-weight: 700; }
     #ammo .lbl { font-size: 12px; letter-spacing: 0.14em; color: #b9c2cf; }
+    #vig { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(0,0,0,.42) 100%); }
     #cross { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px 0 0 -13px; }
     #cross::before, #cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 2px #000; }
     #cross::before { left: 12px; top: 0; width: 2px; height: 26px; }
@@ -80,6 +81,7 @@
 </head>
 <body>
   <div id="hud">
+    <div id="vig"></div>
     <div id="score"><span class="blue" id="sb">0</span><span class="mid">first to 20</span><span class="red" id="sr">0</span></div>
     <div id="feed"></div>
     <div id="hpbox"><div class="lbl">HEALTH</div><div id="hpbar"><div id="hpfill"></div></div></div>
@@ -130,7 +132,7 @@
     scene.fog = new THREE.Fog(0x46546a, 26, 88);
     const camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.05, 140);
     const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -150,6 +152,16 @@
     const lamp2 = new THREE.PointLight(0xbfe0ff, 38, 28, 1.6); lamp2.position.set(-9, 3.7, 5); scene.add(lamp2);
     const lamp3 = new THREE.PointLight(0xffd0b0, 38, 28, 1.6); lamp3.position.set(9, 3.7, -5); scene.add(lamp3);
     const lamp4 = new THREE.PointLight(0xffe8c0, 32, 26, 1.6); lamp4.position.set(5, 3.7, 7); scene.add(lamp4);
+    const rimSun = new THREE.DirectionalLight(0x9fc4ff, 0.75); rimSun.position.set(-12, 16, -14); scene.add(rimSun);
+    const muzzleLight = new THREE.PointLight(0xffd28a, 0, 10, 2); scene.add(muzzleLight);
+    // floating dust motes in the air (atmosphere)
+    const moteCount = 180;
+    const moteGeo = new THREE.BufferGeometry(); const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) { motePos[i * 3] = (Math.random() - 0.5) * 28; motePos[i * 3 + 1] = 0.4 + Math.random() * 3.2; motePos[i * 3 + 2] = (Math.random() - 0.5) * 20; }
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteBase = motePos.slice();
+    const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xffe9c0, size: 0.05, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    motes.frustumCulled = false; scene.add(motes);
 
     // ---------------------------------------------------------------- voxel map
     const GW = 32, GD = 24, OX = 16, OZ = 12; // cells: x -16..15, z -12..11
@@ -825,6 +837,7 @@
           }
         }
         const ex = ox + ux * bestT, ey = oy + uy * bestT, ez = oz + uz * bestT;
+        if (pi === 0) { muzzleLight.position.set(player.x + fwdX * 0.95 + rgtX * 0.2, 1.3, player.z + fwdZ * 0.95 + rgtZ * 0.2); muzzleLight.intensity = 26 * W.kick; }
         if (pi < 2) tracer(player.x + fwdX * 0.62 + rgtX * 0.2, 1.28, player.z + fwdZ * 0.62 + rgtZ * 0.2, ex, ey, ez);
         if (best) {
           const dmg = head ? (W.pellets > 1 ? W.head * 1.6 : W.head) : W.dmg;
@@ -965,6 +978,10 @@
       frameN++;
       if (frameN % 4 === 0) renderer.shadowMap.needsUpdate = true;
       updateSparks(dt);
+      muzzleLight.intensity = Math.max(0, muzzleLight.intensity - dt * 170);
+      { const tM = frameN * 0.016; const arr = moteGeo.attributes.position.array;
+        for (let i = 0; i < moteCount; i++) { arr[i * 3] = moteBase[i * 3] + Math.sin(tM * 0.25 + i * 1.7) * 0.6; arr[i * 3 + 1] = moteBase[i * 3 + 1] + Math.sin(tM * 0.4 + i) * 0.25; arr[i * 3 + 2] = moteBase[i * 3 + 2] + Math.cos(tM * 0.22 + i * 0.9) * 0.6; }
+        moteGeo.attributes.position.needsUpdate = true; }
       if (state === 'play') {
         // player respawn
         if (!player.alive) { player.respawn -= dt; if (player.respawn <= 0) { player.alive = true; player.hp = 100; player.x = 0; player.z = 9.6; player.yaw = 0; player.pitch = 0; player.ammo = WEAPONS[player.weapon].mag; player.mags[WEAPONS[player.weapon].id] = player.ammo; player.reload = 0; centerMsg('BACK IN', 1.0); updateHUD(); } }

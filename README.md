@@ -37,6 +37,7 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
 - Link to a map directly: `?map=rooftop` or `?map=foundry`.
 - Bullet tracers, hit marker (white body, yellow headshot), kill feed, health bar, ammo counter, red damage flash, respawn after 3 seconds.
 - Synthesised gun and hit sounds (no audio files).
+- Graphics: ACES tone mapping, soft shadows refreshed every few frames, sky gradient and fog per map, four coloured lamps, a cool rim light, 180 drifting dust motes, a muzzle flash light when you fire, and a soft vignette. Pixel ratio up to 2 for sharp edges.
 - One HTML file, Three.js from a CDN, no build step. Keyboard and mouse only.
 
 ## Not done yet
