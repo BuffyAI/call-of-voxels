@@ -23,6 +23,8 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
 - Fully blocky soldiers with helmet, visor, helmet lamp, headset, breathing mask, chest pouches, ammo belt, radio antenna, knee pads, boot soles, arms, legs that swing when they walk, and a gun.
 - The viewmodel is the high-detail Blender model `models/VoxelRifleHD.glb` (2837 faces): holographic sight, picatinny rail, charging handle, ejection port, curved magazine, foregrip, muzzle brake. If it cannot load, a simpler box rifle is shown.
 - More high-detail models made in Blender with `blender/make_hd_models.py`: `VoxelSoldierHDBlue.glb`, `VoxelSoldierHDRed.glb` (4343 faces each), `VoxelCrateHD.glb` (3556 faces), `VoxelBarrierHD.glb` (2842 faces).
+- Soldiers use a Roblox R15-style rig: 15 body parts in one joint chain (HumanoidRoot, LowerTorso, UpperTorso, Head, and UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot on both sides).
+- Soldier animation: walk cycle with hip swing, knee fold on the forward step and level feet; hip bob and twist; forward torso lean; idle breathing sway; two-hand rifle carry with elbow bend; flinch when hit; recoil kick when firing. The motion follows the R15 walk keys (contact, low, passing, high) and a field-training rifle carry.
 - Bot AI: each bot picks the nearest enemy, checks line of sight, pushes forward when it cannot see you, strafes and backs off up close, and turns away when stuck.
 - Bullet impacts make sparks on walls and crates. Crates take a few hits and then break apart into wood chips, and they come back for the next match.
 - Main menu with PLAY, HOW TO PLAY and a map picker (Warehouse / Rooftop / Foundry), plus a victory / defeat screen with the final score.
