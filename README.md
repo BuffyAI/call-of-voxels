@@ -1,6 +1,6 @@
 # Call of Voxels
 
-A blocky first-person shooter made by Buffy. You and 3 bot teammates (blue) fight 4 bots (red) in a warehouse where every wall, crate, pillar, floor tile and soldier is made of cubes.
+A blocky third-person shooter made by Buffy. You and 3 bot teammates (blue) fight 4 bots (red) in a warehouse where every wall, crate, pillar, floor tile and soldier is made of cubes.
 
 **Play:** https://buffyai.github.io/voxel-warehouse/
 
@@ -8,9 +8,14 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
 
 ## How to play
 
-- Click the screen to lock the mouse and deploy.
-- `W A S D` (or arrow keys) to move, mouse to aim, left click (hold) to fire, `R` to reload, `Esc` to release the mouse.
-- 30-round rifle, auto reload when empty, 34 damage per body shot, 100 for a headshot.
+- Click the screen to lock the mouse and deploy. You see your own soldier from behind the right shoulder.
+- `W A S D` (or arrow keys) to move, mouse to aim, left click (hold) to fire, `R` to reload, `1 2 3 4` or `Q` to switch weapon, `Esc` to release the mouse.
+- 4 weapons:
+  - VX-4 Rifle: 30 rounds, 34 body / 100 head, fast auto fire.
+  - VX-9 SMG: 36 rounds, 20 body / 55 head, very fast fire, wide spread.
+  - Breacher Shotgun: 7 shells, 8 pellets per shot, 14 per pellet, heavy recoil.
+  - Longshot DMR: 10 rounds, 62 body / 180 head, slow but accurate and hard hitting.
+- Each weapon keeps its own ammo. The HUD shows the weapon name and a weapon bar at the bottom.
 - First team to 20 kills wins.
 
 ## What is in it
@@ -21,13 +26,14 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
   - **Foundry**: dark steel floor with a glowing slag channel, 9 pillars with orange bands, 15 rust crate stacks, 3 barriers.
   One instanced mesh draws the map cubes.
 - Fully blocky soldiers with helmet, visor, helmet lamp, headset, breathing mask, chest pouches, ammo belt, radio antenna, knee pads, boot soles, arms, legs that swing when they walk, and a gun.
-- The viewmodel is the high-detail Blender model `models/VoxelRifleHD.glb` (2837 faces): holographic sight, picatinny rail, charging handle, ejection port, curved magazine, foregrip, muzzle brake. If it cannot load, a simpler box rifle is shown.
+- The first-person viewmodel was the high-detail Blender model `models/VoxelRifleHD.glb` (2837 faces). It is now hidden because the game is third person; the rifle on screen is the one in the soldier's hands.
 - More high-detail models made in Blender with `blender/make_hd_models.py`: `VoxelSoldierHDBlue.glb`, `VoxelSoldierHDRed.glb` (4343 faces each), `VoxelCrateHD.glb` (3556 faces), `VoxelBarrierHD.glb` (2842 faces).
 - Soldiers use a Roblox R15-style rig: 15 body parts in one joint chain (HumanoidRoot, LowerTorso, UpperTorso, Head, and UpperArm, LowerArm, Hand, UpperLeg, LowerLeg, Foot on both sides).
 - Soldier animation: walk cycle with hip swing, knee fold on the forward step and level feet; hip bob and twist; forward torso lean; idle breathing sway; two-hand rifle carry with elbow bend; flinch when hit; recoil kick when firing. The motion follows the R15 walk keys (contact, low, passing, high) and a field-training rifle carry.
 - Bot AI: each bot picks the nearest enemy, checks line of sight, pushes forward when it cannot see you, strafes and backs off up close, and turns away when stuck.
 - Bullet impacts make sparks on walls and crates. Crates take a few hits and then break apart into wood chips, and they come back for the next match.
-- Main menu with PLAY, HOW TO PLAY and a map picker (Warehouse / Rooftop / Foundry), plus a victory / defeat screen with the final score.
+- Main menu with feature pills, PLAY, HOW TO PLAY and a map picker (Warehouse / Rooftop / Foundry), plus a victory / defeat screen with the final score.
+- Third-person camera: behind the right shoulder, shoulder offset, wall clip guard, and it rises or drops with your aim. The player body is a blue R15 rig that walks, aims, fires and hides when down.
 - Link to a map directly: `?map=rooftop` or `?map=foundry`.
 - Bullet tracers, hit marker (white body, yellow headshot), kill feed, health bar, ammo counter, red damage flash, respawn after 3 seconds.
 - Synthesised gun and hit sounds (no audio files).
