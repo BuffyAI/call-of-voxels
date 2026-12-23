@@ -64,7 +64,7 @@
     #err { color: #ff9388; font-size: 14px; margin-top: 10px; max-width: 700px; }
   </style>
   <script type="importmap">
-  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
   </script>
 </head>
 <body>
@@ -100,6 +100,7 @@
   </div>
   <script type="module">
     import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
     // ---------------------------------------------------------------- setup
     const scene = new THREE.Scene();
@@ -473,6 +474,19 @@
       mk(0.11, 0.05, 0.4, 0x454b54, 0, 0.095, -0.68);
     }
     camera.add(vm); vm.position.set(0.33, -0.32, -0.62); vm.scale.setScalar(0.62); scene.add(camera);
+    // high-detail GLB viewmodel rifle; the box rifle above stays as a fallback
+    const vmHD = new THREE.Group(); camera.add(vmHD); vmHD.visible = false;
+    new GLTFLoader().load('models/VoxelRifleHD.glb', (g) => {
+      const m = g.scene;
+      m.traverse((o) => {
+        if (o.isMesh) { const c = o.material && o.material.color ? o.material.color.getHex() : 0x8a919b; o.material = new THREE.MeshLambertMaterial({ color: c }); o.frustumCulled = false; }
+      });
+      const bb = new THREE.Box3().setFromObject(m); const bc = bb.getCenter(new THREE.Vector3());
+      m.position.sub(bc);
+      const holder = new THREE.Group(); holder.add(m); holder.scale.setScalar(1.0); holder.rotation.set(0, 0.06, 0.015);
+      vmHD.add(holder); vmHD.position.set(0.3, -0.27, -0.55);
+      vmHD.visible = true; vm.visible = false;
+    }, undefined, () => {});
     let vmRecoil = 0;
 
     // ---------------------------------------------------------------- tracers
@@ -836,6 +850,8 @@
       const bob = 0;
       vm.position.set(0.33, -0.32 - vmRecoil * 0.015, -0.62 + vmRecoil * 0.1);
       vm.rotation.x = vmRecoil * 0.12;
+      vmHD.position.set(0.3, -0.27 - vmRecoil * 0.02, -0.55 + vmRecoil * 0.1);
+      vmHD.rotation.x = vmRecoil * 0.1;
       // camera
       camera.position.set(player.x, 1.6, player.z);
       camera.rotation.order = 'YXZ'; camera.rotation.set(player.pitch, player.yaw, 0);

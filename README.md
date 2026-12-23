@@ -21,7 +21,8 @@ Originally built as Voxel Warehouse 4v4. It now has a main menu and is called Ca
   - **Foundry**: dark steel floor with a glowing slag channel, 9 pillars with orange bands, 15 rust crate stacks, 3 barriers.
   One instanced mesh draws the map cubes.
 - Fully blocky soldiers with helmet, visor, helmet lamp, headset, breathing mask, chest pouches, ammo belt, radio antenna, knee pads, boot soles, arms, legs that swing when they walk, and a gun.
-- The viewmodel rifle has a rear sight with a cyan dot, charging handle, ejection port, front grip, sling ring and barrel band.
+- The viewmodel is the high-detail Blender model `models/VoxelRifleHD.glb` (2837 faces): holographic sight, picatinny rail, charging handle, ejection port, curved magazine, foregrip, muzzle brake. If it cannot load, a simpler box rifle is shown.
+- More high-detail models made in Blender with `blender/make_hd_models.py`: `VoxelSoldierHDBlue.glb`, `VoxelSoldierHDRed.glb` (4343 faces each), `VoxelCrateHD.glb` (3556 faces), `VoxelBarrierHD.glb` (2842 faces).
 - Bot AI: each bot picks the nearest enemy, checks line of sight, pushes forward when it cannot see you, strafes and backs off up close, and turns away when stuck.
 - Bullet impacts make sparks on walls and crates. Crates take a few hits and then break apart into wood chips, and they come back for the next match.
 - Main menu with PLAY, HOW TO PLAY and a map picker (Warehouse / Rooftop / Foundry), plus a victory / defeat screen with the final score.
