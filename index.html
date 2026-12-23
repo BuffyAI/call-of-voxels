@@ -355,66 +355,115 @@
     // ---------------------------------------------------------------- soldiers
     const BLUE = 0x3a7bd5, RED = 0xd54a3a, SKIN = 0xe0b48a, DARK = 0x2b2f36;
     function makeSoldier(teamColor) {
-      const g = new THREE.Group();
+      // Roblox R15-style rig: 15 body parts in one joint chain.
+      // HumanoidRoot -> LowerTorso -> UpperTorso -> Head, arms (UpperArm -> LowerArm -> Hand)
+      //                               -> legs (UpperLeg -> LowerLeg -> Foot)
+      const root = new THREE.Group();
       const mat = (c) => new THREE.MeshLambertMaterial({ color: c });
       const tc = new THREE.Color(teamColor);
       const mShirt = mat(teamColor), mDarkTeam = mat(tc.clone().multiplyScalar(0.72).getHex()), mLightTeam = mat(tc.clone().lerp(new THREE.Color(0xffffff), 0.35).getHex());
-      const mPants = mat(0x39424f), mBoot = mat(0x181b20), mVest = mat(0x4a515c), mPack = mat(0x333840), mGun = mat(0x272b31), mMetal = mat(0x8a919b), mSkin = mat(SKIN), mGlove = mat(0x16191e);
-      const mk = (w, h, d, m, x, y, z, parent) => { const b = new THREE.Mesh(boxGeo, m); b.scale.set(w, h, d); b.position.set(x, y, z); (parent || g).add(b); return b; };
-      // legs: pivot at the hip so they swing, boots and knee stripe ride along
-      const legL = new THREE.Group(); legL.position.set(-0.15, 0.84, 0); g.add(legL);
-      const legR = new THREE.Group(); legR.position.set(0.15, 0.84, 0); g.add(legR);
-      for (const [lg, sx] of [[legL, 0], [legR, 0]]) {
-        mk(0.23, 0.6, 0.26, mPants, 0, -0.42, 0, lg);
-        mk(0.24, 0.2, 0.28, mPants, 0, -0.1, 0, lg);
-        mk(0.25, 0.16, 0.34, mBoot, 0, -0.76, 0.03, lg);
-        mk(0.245, 0.06, 0.05, mDarkTeam, 0, -0.42, 0.12, lg);   // team knee stripe
-        mk(0.25, 0.13, 0.07, mGlove, 0, -0.33, 0.14, lg);       // knee pad
-        mk(0.26, 0.05, 0.36, mat(0x101318), 0, -0.83, 0.03, lg); // boot sole
+      const mPants = mat(0x39424f), mPants2 = mat(0x2c333d), mBoot = mat(0x181b20), mVest = mat(0x4a515c), mVest2 = mat(0x383e47), mPack = mat(0x333840), mGun = mat(0x272b31), mGun2 = mat(0x343941), mMetal = mat(0x8a919b), mSkin = mat(SKIN), mSkin2 = mat(0xc79568), mGlove = mat(0x16191e), mVisor = mat(0x0d1015), mCyan = mat(0x38d6ff), mYellow = mat(0xffd23f), mSole = mat(0x101318);
+      const mk = (w, h, d, m, x, y, z, parent) => { const b = new THREE.Mesh(boxGeo, m); b.scale.set(w, h, d); b.position.set(x, y, z); parent.add(b); return b; };
+      const grp = (x, y, z, parent) => { const q = new THREE.Group(); q.position.set(x, y, z); parent.add(q); return q; };
+
+      // ---- LowerTorso (Root joint at the hips, y = 0.92)
+      const lower = grp(0, 0.92, 0, root);
+      mk(0.5, 0.2, 0.32, mPants, 0, 0.04, 0, lower);          // pelvis
+      mk(0.54, 0.1, 0.36, mPack, 0, 0.12, 0, lower);          // belt
+      mk(0.12, 0.08, 0.04, mYellow, 0, 0.12, 0.19, lower);    // buckle
+      mk(0.13, 0.2, 0.12, mGun, 0.3, 0, 0.06, lower);         // holster on right hip
+      mk(0.11, 0.14, 0.08, mPack, -0.3, 0.02, 0.05, lower);   // pouch on left hip
+
+      // ---- UpperTorso (Waist joint)
+      const upper = grp(0, 0.14, 0, lower);
+      mk(0.56, 0.56, 0.34, mShirt, 0, 0.3, 0, upper);         // torso
+      mk(0.42, 0.36, 0.07, mVest, 0, 0.32, 0.18, upper);      // chest plate
+      mk(0.42, 0.055, 0.08, mVest2, 0, 0.51, 0.18, upper);
+      mk(0.16, 0.16, 0.05, mLightTeam, 0, 0.3, 0.225, upper); // bright chest square
+      mk(0.06, 0.36, 0.08, mDarkTeam, -0.19, 0.32, 0.18, upper); mk(0.06, 0.36, 0.08, mDarkTeam, 0.19, 0.32, 0.18, upper);
+      mk(0.11, 0.12, 0.05, mPack, -0.1, 0.15, 0.215, upper); mk(0.11, 0.12, 0.05, mPack, 0.1, 0.15, 0.215, upper);
+      mk(0.1, 0.09, 0.04, mYellow, 0, 0.43, 0.22, upper);     // chest radio
+      mk(0.24, 0.07, 0.05, mPack, 0, 0.57, 0.15, upper);      // collar
+      mk(0.42, 0.44, 0.17, mPack, 0, 0.32, -0.26, upper);     // backpack
+      mk(0.2, 0.11, 0.03, mDarkTeam, 0, 0.42, -0.355, upper);
+      mk(0.28, 0.07, 0.03, mVest2, 0, 0.2, -0.355, upper);
+      mk(0.12, 0.14, 0.07, mPack, 0.16, 0.42, -0.37, upper);  // field radio
+      mk(0.025, 0.42, 0.025, mMetal, 0.19, 0.66, -0.37, upper); // antenna
+      mk(0.04, 0.04, 0.04, mCyan, 0.19, 0.88, -0.37, upper);
+
+      // ---- Head (Neck joint)
+      const head = grp(0, 0.6, 0, upper);
+      mk(0.15, 0.08, 0.15, mSkin2, 0, 0.02, 0, head);         // neck
+      mk(0.34, 0.32, 0.32, mSkin, 0, 0.2, 0, head);           // head
+      mk(0.36, 0.09, 0.04, mVisor, 0, 0.23, 0.17, head);      // goggles
+      mk(0.2, 0.05, 0.03, mCyan, 0, 0.235, 0.185, head);      // lens
+      mk(0.42, 0.15, 0.4, mDarkTeam, 0, 0.4, -0.01, head);    // helmet
+      mk(0.46, 0.055, 0.46, mDarkTeam, 0, 0.33, 0.01, head);  // brim
+      mk(0.28, 0.05, 0.28, mShirt, 0, 0.49, -0.01, head);     // helmet top
+      mk(0.08, 0.06, 0.06, mYellow, 0.11, 0.43, 0.21, head);  // helmet lamp
+      mk(0.045, 0.15, 0.17, mPack, -0.23, 0.22, 0, head);     // headset cup
+      mk(0.05, 0.06, 0.07, mDarkTeam, -0.235, 0.16, 0.11, head); // mic boom
+      mk(0.03, 0.03, 0.03, mCyan, -0.23, 0.24, -0.09, head);
+
+      // ---- arms: shoulder -> elbow -> wrist
+      function arm(side) {
+        const sgn = side < 0 ? -1 : 1;
+        const sh = grp(sgn * 0.37, 0.5, 0, upper);            // shoulder joint
+        mk(0.17, 0.13, 0.3, mDarkTeam, 0, 0.03, 0, sh);       // shoulder pad
+        mk(0.15, 0.28, 0.19, mShirt, 0, -0.14, 0, sh);        // upper arm
+        mk(0.155, 0.07, 0.2, mDarkTeam, 0, -0.08, 0, sh);     // arm band
+        const el = grp(0, -0.28, 0, sh);                      // elbow joint
+        mk(0.14, 0.26, 0.18, mShirt, 0, -0.13, 0, el);        // lower arm
+        mk(0.15, 0.07, 0.19, mVest2, 0, 0, 0, el);            // elbow pad
+        const hand = grp(0, -0.27, 0, el);                    // wrist joint
+        mk(0.16, 0.12, 0.19, mGlove, 0, -0.06, 0.02, hand);   // hand
+        return { sh, el, hand };
       }
-      // belt + buckle
-      mk(0.6, 0.12, 0.38, mPack, 0, 0.84, 0);
-      mk(0.12, 0.09, 0.04, mat(0xffd23f), 0, 0.84, 0.2);
-      // torso, chest plate, straps, bright chest square
-      mk(0.58, 0.6, 0.36, mShirt, 0, 1.18, 0);
-      mk(0.42, 0.38, 0.08, mVest, 0, 1.18, 0.19);
-      mk(0.42, 0.06, 0.09, mPack, 0, 1.39, 0.19);
-      mk(0.17, 0.17, 0.05, mLightTeam, 0, 1.14, 0.24);
-      mk(0.06, 0.38, 0.09, mDarkTeam, -0.23, 1.18, 0.19); mk(0.06, 0.38, 0.09, mDarkTeam, 0.23, 1.18, 0.19);
-      // backpack with a team stripe
-      mk(0.44, 0.42, 0.18, mPack, 0, 1.2, -0.27);
-      mk(0.2, 0.12, 0.04, mDarkTeam, 0, 1.3, -0.37);
-      mk(0.3, 0.08, 0.04, mVest, 0, 1.08, -0.37);
-      // shoulder pads + arms with gloves
-      mk(0.16, 0.13, 0.36, mDarkTeam, -0.38, 1.42, 0); mk(0.16, 0.13, 0.36, mDarkTeam, 0.38, 1.42, 0);
-      const armL = new THREE.Group(); armL.position.set(-0.4, 1.38, 0.02); g.add(armL);
-      const armR = new THREE.Group(); armR.position.set(0.4, 1.38, 0.02); g.add(armR);
-      mk(0.15, 0.46, 0.2, mShirt, 0, -0.23, 0.02, armL); mk(0.16, 0.15, 0.22, mGlove, 0, -0.5, 0.06, armL);
-      mk(0.15, 0.46, 0.2, mShirt, 0, -0.23, 0.02, armR); mk(0.16, 0.15, 0.22, mGlove, 0, -0.5, 0.06, armR);
-      // head, visor, helmet with brim and top ridge
-      mk(0.36, 0.34, 0.34, mSkin, 0, 1.64, 0);
-      mk(0.37, 0.1, 0.05, mat(0x0d1015), 0, 1.68, 0.19);
-      mk(0.46, 0.17, 0.44, mDarkTeam, 0, 1.86, 0);
-      mk(0.49, 0.06, 0.48, mDarkTeam, 0, 1.78, 0.01);
-      mk(0.3, 0.06, 0.3, mShirt, 0, 1.965, 0);
-      // extra gear: helmet lamp, headset, collar, chest pouches, ammo belt, radio antenna
-      mk(0.09, 0.07, 0.06, mat(0xffe07a), 0.12, 1.9, 0.22);
-      mk(0.05, 0.16, 0.2, mPack, -0.245, 1.68, 0);
-      mk(0.06, 0.07, 0.08, mDarkTeam, -0.25, 1.62, 0.12);
-      mk(0.24, 0.09, 0.05, mPack, 0, 1.5, 0.17);
-      mk(0.11, 0.13, 0.06, mPack, -0.13, 1.09, 0.235); mk(0.11, 0.13, 0.06, mPack, 0.13, 1.09, 0.235);
-      mk(0.5, 0.05, 0.4, mat(0x1d2026), 0, 0.785, 0);
-      mk(0.03, 0.56, 0.03, mMetal, -0.19, 1.6, -0.35);
-      mk(0.47, 0.045, 0.45, mDarkTeam, 0, 1.755, 0);
-      mk(0.1, 0.1, 0.05, mat(0xffd23f), 0, 1.3, 0.225);
-      // rifle in the right hand, with cyan cell and metal barrel
-      mk(0.1, 0.14, 0.72, mGun, 0.33, 1.2, 0.38);
-      mk(0.05, 0.05, 0.26, mMetal, 0.33, 1.23, 0.86);
-      mk(0.08, 0.2, 0.12, mGun, 0.33, 1.05, 0.42);
-      mk(0.04, 0.07, 0.1, mat(0x38d6ff), 0.33, 1.3, 0.28);
-      mk(0.08, 0.06, 0.26, mMetal, 0.33, 1.29, 0.5);
-      g.userData = { legL, legR, armL, armR, walk: 0 };
-      return g;
+      const armL = arm(-1), armR = arm(1);
+
+      // ---- legs: hip -> knee -> ankle
+      function leg(side) {
+        const sgn = side < 0 ? -1 : 1;
+        const hip = grp(sgn * 0.15, -0.02, 0, lower);         // hip joint
+        mk(0.23, 0.4, 0.25, mPants, 0, -0.2, 0, hip);         // upper leg
+        mk(0.24, 0.1, 0.06, mPants2, 0, -0.12, 0.13, hip);    // cargo pocket
+        const knee = grp(0, -0.4, 0, hip);                    // knee joint
+        mk(0.22, 0.38, 0.24, mPants, 0, -0.19, 0, knee);      // lower leg
+        mk(0.23, 0.11, 0.07, mGlove, 0, -0.03, 0.125, knee);  // knee pad
+        mk(0.235, 0.045, 0.05, mDarkTeam, 0, -0.03, 0.15, knee);
+        mk(0.235, 0.06, 0.255, mDarkTeam, 0, -0.36, 0, knee); // trouser cuff
+        const ankle = grp(0, -0.39, 0, knee);                 // ankle joint
+        mk(0.24, 0.1, 0.34, mBoot, 0, -0.055, 0.05, ankle);   // foot
+        mk(0.25, 0.045, 0.35, mSole, 0, -0.09, 0.05, ankle);  // sole
+        mk(0.22, 0.05, 0.06, mBoot, 0, 0, 0.185, ankle);      // toe cap
+        return { hip, knee, ankle };
+      }
+      const legL = leg(-1), legR = leg(1);
+
+      // ---- rifle held across the chest (child of UpperTorso, barrel points +z)
+      const gun = grp(0.12, 0.38, 0.32, upper);
+      mk(0.09, 0.13, 0.58, mGun, 0, 0, 0, gun);               // receiver
+      mk(0.1, 0.07, 0.2, mGun2, 0, 0.09, -0.06, gun);         // sight block
+      mk(0.04, 0.04, 0.04, mCyan, 0, 0.13, -0.03, gun);       // sight lens
+      mk(0.08, 0.06, 0.24, mGun2, 0, -0.09, -0.06, gun);      // handguard
+      mk(0.045, 0.045, 0.3, mMetal, 0, 0.03, 0.44, gun);      // barrel
+      mk(0.07, 0.07, 0.09, mGun2, 0, 0.03, 0.62, gun);        // muzzle brake
+      mk(0.06, 0.22, 0.11, mGun, 0, -0.15, 0.02, gun);        // magazine
+      mk(0.07, 0.05, 0.11, mYellow, 0, -0.26, 0.02, gun);     // mag base
+      mk(0.08, 0.12, 0.24, mGun2, 0, -0.01, -0.38, gun);      // stock
+      mk(0.03, 0.07, 0.09, mCyan, 0.05, 0, -0.1, gun);        // energy cell
+      mk(0.1, 0.04, 0.3, mGun2, 0, 0.075, 0.14, gun);         // top rail
+      mk(0.13, 0.13, 0.14, mGlove, 0.02, -0.12, -0.2, gun);   // right glove on the grip
+      mk(0.11, 0.12, 0.14, mGlove, -0.01, -0.12, 0.14, gun);  // left glove under the handguard
+      mk(0.12, 0.04, 0.15, mGlove, -0.01, -0.18, 0.14, gun);
+
+      // rifle carry pose for the shoulders and elbows (radians)
+      const pose = {
+        shL: [-1.05, 0.3, 0.5], elL: [-0.8, 0.15, -0.2],
+        shR: [-0.8, -0.15, -0.42], elR: [-0.85, -0.1, 0.2],
+      };
+      root.userData = { r15: true, lower, upper, head, armL, armR, legL, legR, gun, pose, walk: 0, t: Math.random() * 10 };
+      return root;
     }
 
     const TEAM_BLUE = 1, TEAM_RED = 2;
@@ -796,7 +845,7 @@
         if (Math.hypot(s.x - px0, s.z - pz0) < spd * 0.25 && s.stuckT <= 0) { s.stuckT = 0.6 + Math.random() * 0.6; s.side = Math.random() * 6.28; }
         // shoot
         s.fireT -= dt;
-        if (los && td < 26 && s.fireT <= 0) { s.fireT = 0.62 + Math.random() * 0.45; botShoot(s, target, td); }
+        if (los && td < 26 && s.fireT <= 0) { s.fireT = 0.62 + Math.random() * 0.45; s.recoil = 0.12; botShoot(s, target, td); }
 
         // render mesh
         s.mesh.visible = true;
@@ -804,10 +853,35 @@
         s.mesh.rotation.y = s.yaw;
         const moving = Math.hypot(s.x - px0, s.z - pz0) > 0.002;
         const ud = s.mesh.userData;
-        if (moving) { ud.walk += dt * 11; } else { ud.walk *= 0.9; }
-        const sw = Math.sin(ud.walk) * 0.6 * (moving ? 1 : 0.08);
-        ud.legL.rotation.x = sw; ud.legR.rotation.x = -sw;
-        ud.armL.rotation.x = -sw * 0.5; ud.armR.rotation.x = sw * 0.25;
+        if (moving) { ud.walk += dt * 10.5; }
+        const w = ud.walk, P = ud.pose, amp = moving ? 1 : 0;
+        ud.t += dt;
+        // ---- R15 legs: the hip swings, the knee folds on the forward swing, the ankle keeps the foot level
+        const sw = Math.sin(w) * 0.62 * amp;
+        const kneeL = 0.06 + Math.max(0, Math.sin(w - 1.1)) * 1.05 * amp;
+        const kneeR = 0.06 + Math.max(0, Math.sin(w - 1.1 + Math.PI)) * 1.05 * amp;
+        ud.legL.hip.rotation.x = sw; ud.legL.knee.rotation.x = kneeL; ud.legL.ankle.rotation.x = -sw * 0.45 - kneeL * 0.35;
+        ud.legR.hip.rotation.x = -sw; ud.legR.knee.rotation.x = kneeR; ud.legR.ankle.rotation.x = sw * 0.45 - kneeR * 0.35;
+        // ---- hips bob twice per step, small hip twist and sway; idle = slow breathing sway
+        const bob = moving ? Math.abs(Math.cos(w)) * 0.04 : Math.sin(ud.t * 1.7) * 0.008;
+        ud.lower.position.y = 0.92 + bob - 0.02 * amp;
+        ud.lower.rotation.z = moving ? Math.sin(w) * 0.04 : Math.sin(ud.t * 0.9) * 0.014;
+        ud.lower.rotation.y = moving ? Math.sin(w) * 0.08 : 0;
+        // ---- torso: forward lean when moving, flinch when hit, recoil when firing
+        const flinch = s.hurtT > 0 ? 0.3 : 0;
+        const rec = s.recoil > 0 ? s.recoil * 1.5 : 0;
+        ud.upper.rotation.x = 0.06 + amp * 0.06 + Math.sin(ud.t * 1.6) * 0.014 - rec - flinch * 0.55;
+        ud.upper.rotation.y = moving ? -Math.sin(w) * 0.07 : 0;
+        ud.head.rotation.x = -0.05 - ud.upper.rotation.x * 0.45 + rec * 0.4;
+        ud.head.rotation.y = moving ? Math.sin(w) * 0.06 : Math.sin(ud.t * 0.6) * 0.1;
+        // ---- arms: two-hand rifle carry (R15 shoulder + elbow), small walking sway and firing kick
+        ud.armL.sh.rotation.set(P.shL[0] + (moving ? Math.sin(w) * 0.05 : 0) + Math.sin(ud.t * 1.5) * 0.015, P.shL[1], P.shL[2]);
+        ud.armL.el.rotation.set(P.elL[0], P.elL[1], P.elL[2]);
+        ud.armR.sh.rotation.set(P.shR[0] + (moving ? Math.sin(w) * 0.03 : 0) + rec * 0.25, P.shR[1], P.shR[2]);
+        ud.armR.el.rotation.set(P.elR[0] + rec * 0.3, P.elR[1], P.elR[2]);
+        ud.gun.position.z = 0.32 - rec * 0.05;
+        ud.gun.rotation.x = -rec * 0.22 + Math.sin(ud.t * 1.6) * 0.01;
+        if (s.recoil > 0) s.recoil -= dt;
         s.mesh.scale.y = 1;
         if (s.hurtT > 0) { s.hurtT -= dt; s.mesh.position.y = 0; }
       }
