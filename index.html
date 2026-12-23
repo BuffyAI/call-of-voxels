@@ -60,6 +60,17 @@
     .mapbtn small { display: block; font-weight: 400; font-size: 10.5px; opacity: .6; letter-spacing: 0; margin-top: 1px; }
     .mapbtn.sel { background: linear-gradient(180deg, #ffe27a, #ecb93e); color: #231606; border-color: #ffe27a; }
     .mapbtn.sel small { opacity: .75; }
+    .feats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 10px 0 2px; }
+    .feat { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); color: #dfe7f3; }
+    .feat b { color: #ffb36b; }
+    #wbar { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); display: flex; gap: 6px; }
+    #wbar .w { font-size: 11px; font-weight: 700; letter-spacing: .1em; padding: 6px 10px; border-radius: 8px; background: rgba(8,10,14,.6); border: 1px solid rgba(255,255,255,.1); color: #aeb8c6; }
+    #wbar .w b { display: inline-block; margin-right: 6px; color: #8ec3ff; }
+    #wbar .w.on { background: linear-gradient(180deg, #ffe27a, #ecb93e); color: #231606; border-color: #ffe27a; }
+    #wbar .w.on b { color: #231606; }
+    #overlay { background: linear-gradient(180deg, rgba(5,7,11,.78), rgba(5,7,11,.88)); }
+    #overlay::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(600px 300px at 20% 10%, rgba(90,169,255,.16), transparent 70%), radial-gradient(600px 320px at 82% 88%, rgba(255,150,90,.14), transparent 70%); }
+    #overlay > * { position: relative; }
     #result { font-size: 20px; font-weight: 700; color: #ffe27a; margin: 8px 0 2px; min-height: 1.2em; }
     #err { color: #ff9388; font-size: 14px; margin-top: 10px; max-width: 700px; }
   </style>
@@ -72,16 +83,18 @@
     <div id="score"><span class="blue" id="sb">0</span><span class="mid">first to 20</span><span class="red" id="sr">0</span></div>
     <div id="feed"></div>
     <div id="hpbox"><div class="lbl">HEALTH</div><div id="hpbar"><div id="hpfill"></div></div></div>
-    <div id="ammo"><div class="lbl">VOXEL RIFLE · R RELOAD</div><div class="n"><span id="am">30</span><small> / 30</small></div></div>
+    <div id="ammo"><div class="lbl" id="wname">VX-4 RIFLE · R RELOAD</div><div class="n"><span id="am">30</span><small id="ammax"> / 30</small></div></div>
+    <div id="wbar"></div>
     <div id="cross"></div>
     <div id="flash"></div>
     <div id="center"></div>
   </div>
   <div id="overlay">
-    <div class="menu-sub">4v4 VOXEL WAREHOUSE SHOOTER</div>
+    <div class="menu-sub">3 MAPS · 4 WEAPONS · R15 SOLDIERS</div>
     <h1>CALL OF <span>VOXELS</span></h1>
     <div id="result"></div>
-    <p>You and 3 bot teammates (blue) against 4 bots (red). Everything is made of cubes.</p>
+    <p>You and 3 bot teammates (blue) against 4 bots (red). Third-person action in a world made of cubes.</p>
+    <div class="feats"><span class="feat"><b>3</b> MAPS</span><span class="feat"><b>4</b> WEAPONS</span><span class="feat"><b>R15</b> JOINTED SOLDIERS</span><span class="feat"><b>3RD</b> PERSON</span></div>
     <div id="maps">
       <div class="maplbl">CHOOSE A MAP</div>
       <button type="button" class="mapbtn sel" data-map="warehouse">Warehouse<small>Corrugated depot</small></button>
@@ -93,8 +106,8 @@
       <div class="go ghost" id="howbtn">HOW TO PLAY</div>
     </div>
     <div id="how" class="hidden">
-      <p><span class="keys">W A S D</span> move · <span class="keys">MOUSE</span> aim · <span class="keys">CLICK</span> fire · <span class="keys">R</span> reload · <span class="keys">ESC</span> release mouse</p>
-      <p>Head shots do 100 damage, body shots 34. You can break the crates, they take a few hits. First team to 20 kills wins.</p>
+      <p><span class="keys">W A S D</span> move · <span class="keys">MOUSE</span> aim · <span class="keys">CLICK</span> fire · <span class="keys">R</span> reload · <span class="keys">1 2 3 4</span> or <span class="keys">Q</span> switch weapon · <span class="keys">ESC</span> release mouse</p>
+      <p>You see your own soldier from behind. Weapons: VX-4 rifle (all-round), VX-9 SMG (fast, light), Breacher shotgun (8 pellets), Longshot DMR (slow, heavy). Head shots do more damage. Crates break. First team to 20 kills wins.</p>
     </div>
     <div id="err"></div>
   </div>
@@ -466,6 +479,33 @@
       return root;
     }
 
+    // shared R15 walk / idle / aim pose, used by the third-person player body
+    function animateRig(mesh, dt, moving, rec, pitch) {
+      const ud = mesh.userData; if (!ud || !ud.r15) return;
+      if (moving) ud.walk += dt * 10.5; else ud.walk *= 0.86;
+      const w = ud.walk, P = ud.pose, amp = moving ? 1 : 0; ud.t += dt;
+      const sw = Math.sin(w) * 0.62 * amp;
+      const kneeL = 0.06 + Math.max(0, Math.sin(w - 1.1)) * 1.05 * amp;
+      const kneeR = 0.06 + Math.max(0, Math.sin(w - 1.1 + Math.PI)) * 1.05 * amp;
+      ud.legL.hip.rotation.x = sw; ud.legL.knee.rotation.x = kneeL; ud.legL.ankle.rotation.x = -sw * 0.45 - kneeL * 0.35;
+      ud.legR.hip.rotation.x = -sw; ud.legR.knee.rotation.x = kneeR; ud.legR.ankle.rotation.x = sw * 0.45 - kneeR * 0.35;
+      const bob = moving ? Math.abs(Math.cos(w)) * 0.04 : Math.sin(ud.t * 1.7) * 0.008;
+      ud.lower.position.y = 0.92 + bob - 0.02 * amp;
+      ud.lower.rotation.z = moving ? Math.sin(w) * 0.04 : Math.sin(ud.t * 0.9) * 0.014;
+      ud.lower.rotation.y = moving ? Math.sin(w) * 0.08 : 0;
+      const aim = -pitch * 0.42;
+      ud.upper.rotation.x = 0.06 + amp * 0.06 + Math.sin(ud.t * 1.6) * 0.014 - rec + aim;
+      ud.upper.rotation.y = moving ? -Math.sin(w) * 0.07 : 0;
+      ud.head.rotation.x = -0.05 - ud.upper.rotation.x * 0.35 + rec * 0.4 + aim * 0.5;
+      ud.head.rotation.y = moving ? Math.sin(w) * 0.06 : Math.sin(ud.t * 0.6) * 0.1;
+      ud.armL.sh.rotation.set(P.shL[0] + (moving ? Math.sin(w) * 0.05 : 0) + Math.sin(ud.t * 1.5) * 0.015, P.shL[1], P.shL[2]);
+      ud.armL.el.rotation.set(P.elL[0], P.elL[1], P.elL[2]);
+      ud.armR.sh.rotation.set(P.shR[0] + (moving ? Math.sin(w) * 0.03 : 0) + rec * 0.25, P.shR[1], P.shR[2]);
+      ud.armR.el.rotation.set(P.elR[0] + rec * 0.3, P.elR[1], P.elR[2]);
+      ud.gun.position.z = 0.32 - rec * 0.05;
+      ud.gun.rotation.x = -rec * 0.22 + Math.sin(ud.t * 1.6) * 0.01;
+    }
+
     const TEAM_BLUE = 1, TEAM_RED = 2;
     const soldiers = [];
     function spawnPoint(team, i) {
@@ -485,6 +525,25 @@
     // the player
     const player = { team: TEAM_BLUE, name: 'You', isPlayer: true, x: 0, z: 9.6, yaw: 0, pitch: 0, hp: 100, alive: true, respawn: 0, cool: 0, ammo: 30, reload: 0 };
     const score = { blue: 0, red: 0 };
+    const WEAPONS = [
+      { id: 'rifle', name: 'VX-4 RIFLE', short: 'RIFLE', dmg: 34, head: 100, mag: 30, cool: 0.135, reload: 1.5, spread: 0.006, pellets: 1, kick: 1.0, sfx: 0.22 },
+      { id: 'smg', name: 'VX-9 SMG', short: 'SMG', dmg: 20, head: 55, mag: 36, cool: 0.075, reload: 1.35, spread: 0.015, pellets: 1, kick: 0.6, sfx: 0.16 },
+      { id: 'shotgun', name: 'BREACHER SHOTGUN', short: 'SHOTGUN', dmg: 14, head: 22, mag: 7, cool: 0.8, reload: 2.0, spread: 0.05, pellets: 8, kick: 2.0, sfx: 0.34 },
+      { id: 'dmr', name: 'LONGSHOT DMR', short: 'DMR', dmg: 62, head: 180, mag: 10, cool: 0.55, reload: 1.9, spread: 0.002, pellets: 1, kick: 1.6, sfx: 0.3 },
+    ];
+    function giveMags() { const m = {}; for (const w of WEAPONS) m[w.id] = w.mag; return m; }
+    function setWeapon(i) {
+      if (state !== 'play' || i === player.weapon || !WEAPONS[i]) return;
+      player.mags[WEAPONS[player.weapon].id] = player.ammo;
+      player.weapon = i; player.reload = 0; player.cool = 0.2;
+      player.ammo = player.mags[WEAPONS[i].id];
+      centerMsg(WEAPONS[i].name, 0.8);
+      if (AC) tone(520, 760, 0.06, 'triangle', 0.07);
+      updateHUD();
+    }
+    player.weapon = 0; player.mags = giveMags();
+    const playerMesh = makeSoldier(BLUE); scene.add(playerMesh); playerMesh.visible = false;
+    const pAnim = { rec: 0 };
     let state = 'menu'; // menu | play | over
     const WIN = 20;
 
@@ -638,13 +697,18 @@
       $('hpfill').style.width = Math.max(0, player.hp) + '%';
       $('hpfill').style.background = player.hp > 55 ? 'linear-gradient(90deg,#43e08a,#a6f26b)' : player.hp > 25 ? 'linear-gradient(90deg,#f2c14b,#f2e06b)' : 'linear-gradient(90deg,#ff5a4a,#ff8a6b)';
       $('am').textContent = player.reload > 0 ? '..' : player.ammo;
+      const WH = WEAPONS[player.weapon] || WEAPONS[0];
+      if ($('wname')) $('wname').textContent = WH.name + ' · R RELOAD · 1-4 / Q SWITCH';
+      if ($('ammax')) $('ammax').textContent = ' / ' + WH.mag;
+      const wb = $('wbar');
+      if (wb) { let h = ''; for (let i = 0; i < WEAPONS.length; i++) { h += '<div class="w' + (i === player.weapon ? ' on' : '') + '"><b>' + (i + 1) + '</b>' + WEAPONS[i].short + '</div>'; } wb.innerHTML = h; }
     }
     let hitMarkT = 0, hitHead = false;
     function hitMark(head) { hitMarkT = 0.16; hitHead = head; ding(head); }
 
     // ---------------------------------------------------------------- input
     const keys = {};
-    addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyR' && state === 'play') startReload(); if (e.code === 'Space') e.preventDefault(); });
+    addEventListener('keydown', (e) => { keys[e.code] = true; if (state === 'play' && e.code.indexOf('Digit') === 0) { const n = Number(e.code.slice(5)); if (n >= 1 && n <= WEAPONS.length) setWeapon(n - 1); } if (e.code === 'KeyQ' && state === 'play') setWeapon((player.weapon + 1) % WEAPONS.length); if (e.code === 'KeyR' && state === 'play') startReload(); if (e.code === 'Space') e.preventDefault(); });
     addEventListener('keyup', (e) => { keys[e.code] = false; });
     let firing = false;
     renderer.domElement.addEventListener('mousedown', (e) => { if (e.button === 0 && state === 'play') firing = true; });
@@ -689,7 +753,7 @@
     function resetMatch() {
       score.blue = 0; score.red = 0;
       for (const s of soldiers) { const sp = spawnPoint(s.team, soldiers.indexOf(s) % 4); s.x = sp.x; s.z = sp.z; s.hp = 100; s.alive = true; s.respawn = 0; s.mesh.visible = true; s.yaw = s.team === TEAM_BLUE ? Math.PI : 0; s.fireT = 0.5 + Math.random(); }
-      player.x = 0; player.z = 9.6; player.yaw = 0; player.pitch = 0; player.hp = 100; player.alive = true; player.respawn = 0; player.ammo = 30; player.reload = 0; player.cool = 0;
+      player.x = 0; player.z = 9.6; player.yaw = 0; player.pitch = 0; player.hp = 100; player.alive = true; player.respawn = 0; player.weapon = 0; player.mags = giveMags(); player.ammo = WEAPONS[0].mag; player.reload = 0; player.cool = 0; playerMesh.visible = false;
       for (const c of crates) {
         const rec = c.rec; if (!rec.dead) continue;
         rec.dead = false; rec.hp = rec.maxHp;
@@ -703,7 +767,7 @@
       voxMesh.instanceMatrix.needsUpdate = true;
       feedEl.innerHTML = ''; updateHUD();
     }
-    function startReload() { if (player.reload <= 0 && player.ammo < 30) { player.reload = 1.5; centerMsg('RELOADING', 1.2); } }
+    function startReload() { const W = WEAPONS[player.weapon]; if (player.reload <= 0 && player.ammo < W.mag) { player.reload = W.reload; centerMsg('RELOADING', 1.2); } }
 
     // ---------------------------------------------------------------- combat
     function eyeOf(s) { return { x: s.x, y: 1.55, z: s.z }; }
@@ -733,45 +797,50 @@
       }
     }
 
-    // player shoots along aim
+    // player shoots along the camera aim (third person: the shot starts at the camera and ends at the crosshair target)
     const rayC = new THREE.Vector3();
     function playerShoot() {
+      const W = WEAPONS[player.weapon];
       if (player.reload > 0 || !player.alive) return;
       if (player.ammo <= 0) { startReload(); return; }
-      player.ammo--; player.cool = 0.135; vmRecoil = 1; shotSound(0.22);
+      player.ammo--; player.cool = W.cool; vmRecoil = Math.min(2.2, W.kick); shotSound(W.sfx); pAnim.rec = 0.12;
       camera.getWorldDirection(rayC);
-      const ox = player.x, oy = 1.6, oz = player.z;
-      const spread = 0.006;
-      const dx = rayC.x + (Math.random() - 0.5) * spread, dy = rayC.y + (Math.random() - 0.5) * spread, dz = rayC.z + (Math.random() - 0.5) * spread;
-      const len = Math.hypot(dx, dy, dz); const ux = dx / len, uy = dy / len, uz = dz / len;
-      const cast = rayCast(ox, oy, oz, ux, uy, uz, 70);
-      const wall = cast.d;
-      // find closest soldier hit
-      let best = null, bestT = wall, head = false;
-      for (const s of soldiers) {
-        if (!s.alive || s.team === player.team) continue;
-        // test chest point and head point: distance from point to ray
-        for (const p of [{ x: s.x, y: 1.12, z: s.z, r: 0.42, h: false }, { x: s.x, y: 1.62, z: s.z, r: 0.3, h: true }]) {
-          const vx = p.x - ox, vy = p.y - oy, vz = p.z - oz;
-          const t = vx * ux + vy * uy + vz * uz;
-          if (t < 0.4 || t > bestT) continue;
-          const cx = ox + ux * t, cy = oy + uy * t, cz = oz + uz * t;
-          if (dist3(cx, cy, cz, p.x, p.y, p.z) < p.r) { best = s; bestT = t; head = p.h; }
+      const ox = camera.position.x, oy = camera.position.y, oz = camera.position.z;
+      const fwdX = -Math.sin(player.yaw), fwdZ = -Math.cos(player.yaw), rgtX = Math.cos(player.yaw), rgtZ = -Math.sin(player.yaw);
+      for (let pi = 0; pi < W.pellets; pi++) {
+        const spread = W.spread;
+        const dx = rayC.x + (Math.random() - 0.5) * spread * 2, dy = rayC.y + (Math.random() - 0.5) * spread * 2, dz = rayC.z + (Math.random() - 0.5) * spread * 2;
+        const len = Math.hypot(dx, dy, dz); const ux = dx / len, uy = dy / len, uz = dz / len;
+        const cast = rayCast(ox, oy, oz, ux, uy, uz, 70);
+        const wall = cast.d;
+        let best = null, bestT = wall, head = false;
+        for (const s of soldiers) {
+          if (!s.alive || s.team === player.team) continue;
+          for (const p of [{ x: s.x, y: 1.12, z: s.z, r: 0.42, h: false }, { x: s.x, y: 1.62, z: s.z, r: 0.3, h: true }]) {
+            const vx = p.x - ox, vy = p.y - oy, vz = p.z - oz;
+            const t = vx * ux + vy * uy + vz * uz;
+            if (t < 0.4 || t > bestT) continue;
+            const cx = ox + ux * t, cy = oy + uy * t, cz = oz + uz * t;
+            if (dist3(cx, cy, cz, p.x, p.y, p.z) < p.r) { best = s; bestT = t; head = p.h; }
+          }
         }
-      }
-      const ex = ox + ux * bestT, ey = oy + uy * bestT, ez = oz + uz * bestT;
-      tracer(ox + rayC.x * 0.4 + 0.18, oy - 0.16 + rayC.y * 0.4, oz + rayC.z * 0.4 + 0.1, ex, ey, ez);
-      if (best) { damageSoldier(best, head ? 100 : 34, true, head); hitMark(head); }
-      else if (cast.hit) {
-        const crec = crateAt.get(cast.cx + ',' + cast.cz);
-        if (crec && !crec.dead) {
-          crec.hp--;
-          sparks(ex - ux * 0.05, ey, ez - uz * 0.05, 0xb07a3c, 4, 1.0);
-          if (crec.hp <= 0) { breakCrate(crec); if (AC) tone(140, 70, 0.12, 'square', 0.1); }
-          else if (AC) tone(260, 180, 0.05, 'square', 0.06);
-          hitMarkT = 0.1; hitHead = false;
-        } else {
-          sparks(ex - ux * 0.05, ey, ez - uz * 0.05, 0xfff0c0, 3, 0.9);
+        const ex = ox + ux * bestT, ey = oy + uy * bestT, ez = oz + uz * bestT;
+        if (pi < 2) tracer(player.x + fwdX * 0.62 + rgtX * 0.2, 1.28, player.z + fwdZ * 0.62 + rgtZ * 0.2, ex, ey, ez);
+        if (best) {
+          const dmg = head ? (W.pellets > 1 ? W.head * 1.6 : W.head) : W.dmg;
+          damageSoldier(best, dmg, true, head);
+          if (pi === 0 || head) hitMark(head);
+        } else if (cast.hit) {
+          const crec = crateAt.get(cast.cx + ',' + cast.cz);
+          if (crec && !crec.dead) {
+            crec.hp -= W.pellets > 1 ? 0.34 : 1;
+            if (pi < 2) sparks(ex - ux * 0.05, ey, ez - uz * 0.05, 0xb07a3c, 3, 1.0);
+            if (crec.hp <= 0) { breakCrate(crec); if (AC) tone(140, 70, 0.12, 'square', 0.1); }
+            else if (AC && pi === 0) tone(260, 180, 0.05, 'square', 0.06);
+            if (pi === 0) { hitMarkT = 0.1; hitHead = false; }
+          } else if (pi < 2) {
+            sparks(ex - ux * 0.05, ey, ez - uz * 0.05, 0xfff0c0, 2, 0.9);
+          }
         }
       }
       updateHUD();
@@ -898,7 +967,7 @@
       updateSparks(dt);
       if (state === 'play') {
         // player respawn
-        if (!player.alive) { player.respawn -= dt; if (player.respawn <= 0) { player.alive = true; player.hp = 100; player.x = 0; player.z = 9.6; player.yaw = 0; player.pitch = 0; player.ammo = 30; player.reload = 0; centerMsg('BACK IN', 1.0); updateHUD(); } }
+        if (!player.alive) { player.respawn -= dt; if (player.respawn <= 0) { player.alive = true; player.hp = 100; player.x = 0; player.z = 9.6; player.yaw = 0; player.pitch = 0; player.ammo = WEAPONS[player.weapon].mag; player.mags[WEAPONS[player.weapon].id] = player.ammo; player.reload = 0; centerMsg('BACK IN', 1.0); updateHUD(); } }
         else {
           // move
           let fx = 0, fz = 0;
@@ -915,7 +984,7 @@
           player.cool -= dt;
           if (firing && player.cool <= 0) playerShoot();
           // reload
-          if (player.reload > 0) { player.reload -= dt; if (player.reload <= 0) { player.reload = 0; player.ammo = 30; updateHUD(); } }
+          if (player.reload > 0) { player.reload -= dt; if (player.reload <= 0) { player.reload = 0; player.ammo = WEAPONS[player.weapon].mag; player.mags[WEAPONS[player.weapon].id] = player.ammo; updateHUD(); } }
         }
         updateBots(dt);
       }
@@ -926,9 +995,26 @@
       vm.rotation.x = vmRecoil * 0.12;
       vmHD.position.set(0.3, -0.27 - vmRecoil * 0.02, -0.55 + vmRecoil * 0.1);
       vmHD.rotation.x = vmRecoil * 0.1;
-      // camera
-      camera.position.set(player.x, 1.6, player.z);
+      vm.visible = false; vmHD.visible = false;   // third person: the gun is in your soldier's hands
+      // ---- third-person player body (R15 rig, blue team)
+      if (pAnim.rec > 0) pAnim.rec -= dt;
+      const movingP = state === 'play' && player.alive && !!(keys.KeyW || keys.KeyS || keys.KeyA || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight);
+      playerMesh.visible = state === 'play' && player.alive;
+      if (playerMesh.visible) {
+        playerMesh.position.set(player.x, 0, player.z);
+        playerMesh.rotation.y = player.yaw + Math.PI;
+        animateRig(playerMesh, dt, movingP, Math.max(0, pAnim.rec * 3.0), player.pitch);
+      }
+      // ---- third-person camera behind the right shoulder, with wall clip guard
       camera.rotation.order = 'YXZ'; camera.rotation.set(player.pitch, player.yaw, 0);
+      {
+        const syC = Math.sin(player.yaw), cyC = Math.cos(player.yaw);
+        let dist = 3.6; const shX = 0.62;
+        const bk = rayCast(player.x, 1.7, player.z, syC, 0, cyC, dist + 0.35);
+        if (bk.hit) dist = Math.max(0.65, bk.d - 0.3);
+        const camY = Math.max(1.3, Math.min(3.1, 2.2 - Math.sin(player.pitch) * 1.2));
+        camera.position.set(player.x + syC * dist + cyC * shX, camY, player.z + cyC * dist - syC * shX);
+      }
       // tracers fade
       for (const t of tracers) { if (t.t > 0) { t.t -= dt; t.line.material.opacity = Math.max(0, t.t / 0.07) * 0.95; if (t.t <= 0) t.line.visible = false; } }
       // ui bits
